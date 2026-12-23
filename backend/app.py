@@ -1,0 +1,165 @@
+from contextlib import asynccontextmanager
+import os
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import Body, FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .errors import SamError
+from .model import OllamaModel
+from .personality import ROOT, build_messages
+from .store import Store, valid_id
+
+
+def validate_history(value):
+    if not isinstance(value, list) or not 1 <= len(value) <= 20:
+        raise SamError(400, "Conversation invalide.")
+    history = []
+    for message in value:
+        if not isinstance(message, dict) or message.get("role") not in ("user", "assistant"):
+            raise SamError(400, "Message invalide.")
+        content = message.get("content")
+        limit = 20000 if message["role"] == "assistant" else 6000
+        if not isinstance(content, str) or not content.strip() or len(content) > limit:
+            raise SamError(400, "Message invalide.")
+        history.append({"role": message["role"], "content": content.strip()})
+    if history[-1]["role"] != "user":
+        raise SamError(400, "Le dernier message doit venir de vous.")
+    return history
+
+
+def create_app(db_path=None, model=None):
+    @asynccontextmanager
+    async def lifespan(app):
+        store = Store(db_path or os.getenv("SAM_DB", str(ROOT / "data/sam.sqlite")))
+        app.state.store = store
+        app.state.model = model or OllamaModel()
+        try:
+            yield
+        finally:
+            store.close()
+
+    app = FastAPI(title="SAM", lifespan=lifespan)
+
+    @app.exception_handler(SamError)
+    async def sam_error(request, exc):
+        return JSONResponse(status_code=exc.status, content={"error": str(exc), **exc.details})
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        return JSONResponse(status_code=400, content={"error": "Données invalides."})
+
+    def store(request):
+        return request.app.state.store
+
+    async def chat(body):
+        if not isinstance(body, dict):
+            raise SamError(400, "Conversation invalide.")
+        history = validate_history(body.get("messages"))
+        key = body.get("conversationId") or str(uuid4())
+        if not valid_id(key):
+            raise SamError(400, "Conversation invalide.")
+        db = app.state.store
+        messages = build_messages(history, db.relevant(history[-1]["content"]))
+        reply = await app.state.model.reply(messages)
+        saved = db.history_enabled()
+        if saved:
+            db.save_exchange(key, history[-1]["content"], reply)
+        return {"reply": reply, "saved": saved}
+
+    @app.get("/api/status")
+    async def status():
+        return await app.state.model.status()
+
+    @app.get("/api/memories")
+    async def memories(request: Request):
+        return store(request).memories()
+
+    @app.post("/api/memories", status_code=201)
+    async def add_memory(request: Request, body: dict = Body(...)):
+        return store(request).add_memory(body.get("content"), body.get("kind", "fact"),
+            body.get("topic", ""), body.get("replace", False))
+
+    @app.put("/api/memories/{key}")
+    async def update_memory(key: str, request: Request, body: dict = Body(...)):
+        if not store(request).update_memory(key, body.get("content")):
+            raise SamError(404, "Souvenir introuvable.")
+        return {"ok": True}
+
+    @app.delete("/api/memories/{key}")
+    async def delete_memory(key: str, request: Request):
+        if not store(request).remove_memory(key):
+            raise SamError(404, "Souvenir introuvable.")
+        return {"ok": True}
+
+    @app.get("/api/conversations")
+    async def conversations(request: Request):
+        db = store(request)
+        return {"enabled": db.history_enabled(), "conversations": db.conversations()}
+
+    @app.put("/api/conversations/{key}")
+    async def pin(key: str, request: Request, body: dict = Body(...)):
+        if type(body.get("pinned")) is not bool:
+            raise SamError(400, "Épingle invalide.")
+        if not store(request).pin(key, body["pinned"]):
+            raise SamError(404, "Conversation introuvable.")
+        return {"ok": True}
+
+    @app.delete("/api/conversations/{key}")
+    async def delete_conversation(key: str, request: Request):
+        if not store(request).remove_conversation(key):
+            raise SamError(404, "Conversation introuvable.")
+        return {"ok": True}
+
+    @app.delete("/api/conversations")
+    async def clear_conversations(request: Request):
+        store(request).remove_conversation()
+        return {"ok": True}
+
+    @app.put("/api/history")
+    async def history(request: Request, body: dict = Body(...)):
+        if type(body.get("enabled")) is not bool:
+            raise SamError(400, "Réglage invalide.")
+        store(request).set_history(body["enabled"])
+        return {"ok": True}
+
+    @app.post("/api/chat")
+    async def chat_http(body: dict = Body(...)):
+        return await chat(body)
+
+    @app.websocket("/api/chat/ws")
+    async def chat_socket(socket: WebSocket):
+        await socket.accept()
+        try:
+            while True:
+                body = await socket.receive_json()
+                try:
+                    await socket.send_json({"type": "reply", **await chat(body)})
+                except SamError as exc:
+                    await socket.send_json({"type": "error", "status": exc.status, "error": str(exc)})
+        except WebSocketDisconnect:
+            pass
+
+    @app.get("/api/transfer")
+    async def export(request: Request):
+        db = store(request)
+        return {"version": 1, "memories": db.memories(), "conversations": db.conversations()}
+
+    @app.post("/api/transfer/memory")
+    async def import_memory(request: Request, body: dict = Body(...)):
+        return {"result": store(request).import_memory(body.get("item"))}
+
+    @app.post("/api/transfer/conversation")
+    async def import_conversation(request: Request, body: dict = Body(...)):
+        return {"result": store(request).import_conversation(body.get("item"), body.get("offset"), body.get("messages"))}
+
+    dist = ROOT / "frontend/dist"
+    if dist.is_dir():
+        app.mount("/", StaticFiles(directory=dist, html=True), name="frontend")
+    return app
+
+
+app = create_app()

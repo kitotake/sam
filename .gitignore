@@ -3,3 +3,13 @@ data/
 *.sqlite*
 .env
 training/output/
+
+# Local development runtimes and generated files
+.tools/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
