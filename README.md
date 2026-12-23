@@ -90,3 +90,14 @@ Les tests couvrent la mémoire, la personnalité, le moteur simulé et les écha
 - [Phi-4-mini dans Ollama](https://ollama.com/library/phi4-mini)
 - [Modèle de base Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)
 - [Guide Ollama pour les applications](https://docs.ollama.com/quickstart)
+
+
+## Mémoire et historique
+
+Les conversations sont enregistrées dans SQLite par défaut. Les réglages permettent de désactiver l’enregistrement des prochains échanges et de supprimer l’historique. Une conversation peut être épinglée depuis la liste.
+
+Les souvenirs peuvent être classés comme faits ou préférences et associés à un sujet. Lorsqu’un sujet existe déjà, SAM demande confirmation avant de remplacer le souvenir actif. La recherche de souvenirs utilise les mots du dernier message.
+
+Au premier démarrage avec une ancienne base, SAM crée une copie `.bak-v0` avant la migration. Les souvenirs existants sont conservés.
+
+La personnalité est versionnée dans `config/personality-version.txt`. Les scénarios de comparaison se trouvent dans `test/scenarios.json`. Pour comparer des modèles installés, lancer `node scripts/compare.js <modèle> [autre modèle]`.

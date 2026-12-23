@@ -1,3 +1,5 @@
+import { HttpError } from './errors.js';
+
 export function createModel({ mode = 'demo', model = 'qwen3:4b-instruct-2507-q4_K_M', baseUrl = 'http://127.0.0.1:11434', fetchImpl = fetch } = {}) {
   if (!['demo', 'ollama'].includes(mode)) throw new Error('Mode SAM inconnu.');
   return {
@@ -16,7 +18,7 @@ export function createModel({ mode = 'demo', model = 'qwen3:4b-instruct-2507-q4_
         return { mode, model, ready: false, label: 'Ollama indisponible' };
       }
     },
-    async reply(messages) {
+    async reply(messages, onStats) {
       if (mode === 'demo') {
         const last = messages.at(-1)?.content || '';
         const greeting = /^(salut|bonjour|coucou|hello)[ !?.]*$/i.test(last.trim());
@@ -32,13 +34,15 @@ export function createModel({ mode = 'demo', model = 'qwen3:4b-instruct-2507-q4_
           body: JSON.stringify({ model, messages, stream: false, think: false, options: { num_ctx: 4096 } }),
           signal: AbortSignal.timeout(180000)
         });
-      } catch {
-        throw new Error('Ollama ne répond pas. Vérifie que le moteur local est démarré.');
+      } catch (error) {
+        if (error.name === 'TimeoutError') throw new HttpError(504, 'Le modèle local met trop de temps à répondre.');
+        throw new HttpError(503, 'Ollama ne répond pas. Vérifie que le moteur local est démarré.');
       }
-      if (!response.ok) throw new Error('Le modèle local est indisponible. Vérifie son installation dans Ollama.');
-      const data = await response.json();
+      if (!response.ok) throw new HttpError(502, 'Le modèle local est indisponible. Vérifie son installation dans Ollama.');
+      const data = await response.json().catch(() => ({}));
       if (typeof data.message?.content !== 'string' || !data.message.content.trim())
-        throw new Error('Le modèle a renvoyé une réponse vide.');
+        throw new HttpError(502, 'Le modèle a renvoyé une réponse vide ou illisible.');
+      onStats?.({ tokens: data.eval_count, seconds: data.eval_duration / 1e9 });
       return data.message.content.trim();
     }
   };

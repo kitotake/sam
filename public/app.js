@@ -16,7 +16,7 @@ async function api(path, options = {}) {
     headers: { 'Content-Type': 'application/json', ...options.headers }
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Une erreur est survenue.');
+  if (!response.ok) throw Object.assign(new Error(data.error || 'Une erreur est survenue.'), { status: response.status });
   return data;
 }
 
@@ -100,12 +100,45 @@ function renderRecent() {
     pin.textContent = chat.pinned ? 'Désépingler' : 'Épingler';
     pin.setAttribute('aria-label', pin.textContent + ' : ' + chat.title);
     pin.onclick = () => togglePin(chat);
-    row.append(button, pin);
+    const remove = iconButton('Supprimer', () => deleteChat(chat));
+    remove.className = 'recent-pin';
+    remove.disabled = !!chat.pending;
+    remove.setAttribute('aria-label', 'Supprimer : ' + chat.title);
+    row.append(button, pin, remove);
     root.append(row);
   }
 }
 
-function togglePin(chat) {
+async function loadHistory() {
+  try {
+    const data = await api('conversations');
+    $('history-toggle').checked = data.enabled;
+    const known = new Set(state.chats.map(chat => chat.id));
+    state.chats.push(...data.conversations.filter(chat => !known.has(chat.id))
+      .map(chat => ({ ...chat, saved: true, pending: false })));
+    renderRecent();
+    if (state.view === 'pinned') renderPinned();
+  } catch (error) { toast(error.message); }
+}
+
+async function deleteChat(chat) {
+  if (!confirm('Supprimer cette conversation ?')) return;
+  try {
+    if (chat.saved) await api('conversations/' + chat.id, { method: 'DELETE' });
+  } catch (error) {
+    if (error.status !== 404) return toast(error.message);
+  }
+  state.chats = state.chats.filter(item => item !== chat);
+  if (state.active === chat) state.active = null;
+  showView(state.view);
+  renderRecent();
+}
+
+async function togglePin(chat) {
+  if (chat.saved) {
+    try { await api('conversations/' + chat.id, { method: 'PUT', body: JSON.stringify({ pinned: !chat.pinned }) }); }
+    catch (error) { return toast(error.message); }
+  }
   chat.pinned = !chat.pinned;
   renderRecent();
   if (state.view === 'pinned') renderPinned();
@@ -206,7 +239,13 @@ async function sendMessage(value) {
   resizeInput();
   renderChat();
   try {
-    const data = await api('chat', { method: 'POST', body: JSON.stringify({ messages: chat.messages.slice(-20) }) });
+    const messages = chat.messages.slice(-20).map(m => ({ role: m.role, content: m.role === 'assistant' ? m.content.slice(-20000) : m.content }));
+    const data = await api('chat', { method: 'POST', body: JSON.stringify({ conversationId: chat.id, messages }) });
+    if (data.saved) {
+      chat.saved = true;
+      // Une épingle posée pendant la première réponse est enregistrée maintenant.
+      if (chat.pinned) api('conversations/' + chat.id, { method: 'PUT', body: '{"pinned":true}' }).catch(error => toast(error.message));
+    }
     chat.messages.push({ role: 'assistant', content: data.reply });
   } catch (error) {
     chat.messages.pop();
@@ -254,6 +293,11 @@ async function loadMemories(focusId) {
       card.tabIndex = -1;
       const text = document.createElement('p');
       text.textContent = item.content;
+      const meta = document.createElement('small');
+      meta.textContent = [item.kind === 'preference' ? 'Préférence' : 'Information',
+        item.origin === 'inferred' ? 'déduite' : 'ajoutée par vous',
+        item.topic && 'sujet : ' + item.topic,
+        item.status === 'replaced' && 'remplacée, non utilisée'].filter(Boolean).join(', ');
       const actions = document.createElement('div');
       actions.className = 'actions';
       actions.append(iconButton('Modifier', () => {
@@ -266,7 +310,7 @@ async function loadMemories(focusId) {
         try { await api('memories/' + item.id, { method: 'DELETE' }); await loadMemories(); toast('Souvenir supprimé.'); }
         catch (error) { toast(error.message); }
       }));
-      card.append(text, actions);
+      card.append(text, meta, actions);
       root.append(card);
     }
     if (focusId) {
@@ -323,7 +367,7 @@ async function openSearch() {
   $('search-input').focus();
   renderSearch();
   try {
-    state.searchMemories = await api('memories');
+    state.searchMemories = (await api('memories')).filter(item => item.status === 'active');
     if ($('search-dialog').open) renderSearch();
   } catch (error) { toast(error.message); }
 }
@@ -398,11 +442,37 @@ $('input').addEventListener('keydown', event => {
 $('composer').onsubmit = event => { event.preventDefault(); sendMessage($('input').value); };
 $('memory-form').onsubmit = async event => {
   event.preventDefault();
+  const memory = { content: $('memory-input').value, kind: $('memory-kind').value, topic: $('memory-topic').value };
+  const save = replace => api('memories', { method: 'POST', body: JSON.stringify({ ...memory, replace }) });
   try {
-    await api('memories', { method: 'POST', body: JSON.stringify({ content: $('memory-input').value }) });
+    try { await save(false); }
+    catch (error) {
+      if (error.status !== 409) throw error;
+      if (!confirm('Un souvenir existe déjà sur ce sujet. Le remplacer par le nouveau ?')) return;
+      await save(true);
+    }
     $('memory-input').value = '';
+    $('memory-topic').value = '';
     await loadMemories();
     toast('Souvenir enregistré.');
+  } catch (error) { toast(error.message); }
+};
+$('history-toggle').onchange = async () => {
+  const enabled = $('history-toggle').checked;
+  try {
+    await api('history', { method: 'PUT', body: JSON.stringify({ enabled }) });
+    toast(enabled ? 'Les prochains échanges seront enregistrés.' : 'Les prochains échanges ne seront pas enregistrés.');
+  } catch (error) { $('history-toggle').checked = !enabled; toast(error.message); }
+};
+$('clear-history').onclick = async () => {
+  if (state.chats.some(chat => chat.pending)) return toast('Attendez la fin de la réponse en cours.');
+  if (!confirm('Supprimer toutes les conversations ?')) return;
+  try {
+    await api('conversations', { method: 'DELETE' });
+    state.chats = [];
+    state.active = null;
+    renderRecent();
+    toast('Historique supprimé.');
   } catch (error) { toast(error.message); }
 };
 $('cancel-edit').onclick = () => $('edit-dialog').close();
@@ -422,3 +492,4 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged
 showView('chat');
 updateSidebarButton();
 refreshStatus();
+loadHistory();

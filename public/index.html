@@ -49,7 +49,7 @@
         <button class="nav-item" data-view="memories"><svg class="icon"><use href="#i-book"/></svg> Mémoire</button>
         <button class="nav-item" data-view="settings"><svg class="icon"><use href="#i-settings"/></svg> Réglages</button>
       </nav>
-      <div class="section-label recent-label">CETTE SESSION</div>
+      <div class="section-label recent-label">HISTORIQUE</div>
       <div class="recent" id="recent"><p class="empty-recent">Vos conversations apparaîtront ici.</p></div>
       <div class="sidebar-footer">
         <div class="profile-icon">S</div>
@@ -117,7 +117,7 @@
         <div class="content-inner">
           <div class="eyebrow"><span></span> ESPACE PERSONNEL</div>
           <h1>Conversations épinglées</h1>
-          <p>Gardez les conversations de cette session à portée de main.</p>
+          <p>Gardez vos conversations importantes à portée de main.</p>
           <button type="button" class="primary" id="pin-current">Épingler la conversation actuelle</button>
           <div id="pinned-list"></div>
         </div>
@@ -130,6 +130,10 @@
           <form id="memory-form" class="panel memory-form">
             <label for="memory-input">Ajouter un souvenir</label>
             <textarea id="memory-input" maxlength="1000" required placeholder="Par exemple : je préfère des explications courtes."></textarea>
+            <label for="memory-kind">Catégorie</label>
+            <select id="memory-kind"><option value="fact">Information</option><option value="preference">Préférence</option></select>
+            <label for="memory-topic">Sujet (facultatif, pour repérer les contradictions)</label>
+            <input id="memory-topic" maxlength="80" placeholder="Par exemple : ville">
             <button class="primary" type="submit">Enregistrer ce souvenir</button>
           </form>
           <div id="memory-list" class="memory-list"></div>
@@ -144,6 +148,12 @@
             <p id="model-details">Chargement…</p>
             <p>Le moteur se choisit au démarrage de SAM. Consultez le guide du projet pour connecter Ollama.</p>
             <button class="secondary" id="refresh-status">Actualiser l’état</button>
+          </div>
+          <div class="panel settings-panel">
+            <h2>Historique</h2>
+            <p>Les conversations sont enregistrées sur ce PC.</p>
+            <label><input type="checkbox" id="history-toggle" checked> Enregistrer les prochaines conversations</label>
+            <button class="secondary" id="clear-history">Supprimer tout l’historique</button>
           </div>
           <div class="panel settings-panel">
             <h2>Voix</h2>

@@ -133,7 +133,7 @@ h1 em { font-style: normal; color: var(--orange-light); }
 .panel, .memory-item { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 18px; }
 .panel h2, dialog h2 { font-size: 19px; margin: 0 0 8px; color: var(--cyan); }
 .panel label, dialog label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 8px; }
-.panel textarea, dialog textarea, dialog input, select { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--ink); padding: 10px; }
+.panel textarea, #memory-topic, dialog textarea, dialog input, select { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--ink); padding: 10px; }
 .panel textarea, dialog textarea { min-height: 85px; resize: vertical; }
 .primary, .secondary, .dialog-action, .close-action { border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 650; }
 .secondary { color: var(--ink); background: var(--surface-raised); border: 1px solid var(--line); }
@@ -202,3 +202,7 @@ dialog::backdrop { background: #000b; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.memory-item small { display: block; margin-bottom: 8px; opacity: .7; }
+.memory-form label { display: block; margin-top: 10px; }
+@media (hover: none) { .recent-row .recent-pin { opacity: 1; } }
