@@ -78,7 +78,7 @@ export function createSamServer({ store, model }) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const store = createMemoryStore(process.env.SAM_DB || resolve('data/sam.sqlite'));
   const model = createModel({
-    mode: process.env.SAM_MODE || 'demo',
+    mode: process.env.SAM_MODE || 'ollama',
     model: process.env.SAM_MODEL || 'qwen3:4b-instruct-2507-q4_K_M',
     baseUrl: process.env.SAM_OLLAMA_URL || 'http://127.0.0.1:11434'
   });

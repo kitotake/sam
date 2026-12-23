@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
-const state = { view: 'chat', chats: [], active: null, editing: null, voices: [] };
-const titles = { chat: 'Conversations', memories: 'Mémoire', settings: 'Réglages' };
+const state = { view: 'chat', chats: [], active: null, editing: null, voices: [], searchMemories: [] };
+const titles = { chat: 'Conversations', pinned: 'Épinglées', memories: 'Mémoire', settings: 'Réglages' };
 let toastTimer;
 
 function toast(message) {
@@ -23,10 +23,31 @@ async function api(path, options = {}) {
 function setMenu(open) {
   $('sidebar').classList.toggle('open', open);
   $('scrim').hidden = !open;
-  $('open-menu').setAttribute('aria-expanded', String(open));
+  updateSidebarButton();
 }
 
-function showView(view) {
+const compactScreen = window.matchMedia('(max-width: 760px)');
+function updateSidebarButton() {
+  const expanded = compactScreen.matches
+    ? $('sidebar').classList.contains('open')
+    : !document.querySelector('.shell').classList.contains('sidebar-collapsed');
+  const label = expanded ? 'Masquer la barre latérale' : 'Afficher la barre latérale';
+  for (const id of ['toggle-sidebar', 'sidebar-collapse', 'rail-toggle']) {
+    $(id).setAttribute('aria-expanded', String(expanded));
+    $(id).setAttribute('aria-label', label);
+    $(id).title = label;
+  }
+}
+
+function toggleSidebar() {
+  if (compactScreen.matches) setMenu(!$('sidebar').classList.contains('open'));
+  else {
+    document.querySelector('.shell').classList.toggle('sidebar-collapsed');
+    updateSidebarButton();
+  }
+}
+
+function showView(view, memoryId) {
   state.view = view;
   for (const key of Object.keys(titles)) $(key + '-view').hidden = key !== view;
   document.querySelectorAll('[data-view]').forEach(button => {
@@ -34,10 +55,17 @@ function showView(view) {
     if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  document.querySelectorAll('[data-rail-view]').forEach(button => {
+    const active = button.dataset.railView === view;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $('view-title').textContent = titles[view];
   setMenu(false);
-  if (view === 'memories') loadMemories();
+  if (view === 'memories') loadMemories(memoryId);
   if (view === 'settings') { refreshStatus(); loadVoices(); }
+  if (view === 'pinned') renderPinned();
   if (view === 'chat') renderChat();
 }
 
@@ -60,11 +88,49 @@ function renderRecent() {
     root.append(empty);
   }
   for (const chat of chats) {
+    const row = document.createElement('div');
+    row.className = 'recent-row';
     const button = document.createElement('button');
     button.textContent = chat.title;
     button.classList.toggle('selected', chat === state.active);
     button.onclick = () => { state.active = chat; $('input').value = ''; resizeInput(); showView('chat'); };
-    root.append(button);
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = 'recent-pin' + (chat.pinned ? ' is-pinned' : '');
+    pin.textContent = chat.pinned ? 'Désépingler' : 'Épingler';
+    pin.setAttribute('aria-label', pin.textContent + ' : ' + chat.title);
+    pin.onclick = () => togglePin(chat);
+    row.append(button, pin);
+    root.append(row);
+  }
+}
+
+function togglePin(chat) {
+  chat.pinned = !chat.pinned;
+  renderRecent();
+  if (state.view === 'pinned') renderPinned();
+  toast(chat.pinned ? 'Conversation épinglée.' : 'Conversation désépinglée.');
+}
+
+function renderPinned() {
+  const root = $('pinned-list');
+  root.replaceChildren();
+  const current = state.active && state.chats.includes(state.active) ? state.active : null;
+  $('pin-current').hidden = !current;
+  if (current) $('pin-current').textContent = current.pinned ? 'Désépingler la conversation actuelle' : 'Épingler la conversation actuelle';
+  const pinned = state.chats.filter(chat => chat.pinned);
+  if (!pinned.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'Aucune conversation épinglée pour le moment.';
+    root.append(empty);
+  }
+  for (const chat of pinned) {
+    const row = document.createElement('div');
+    row.className = 'memory-item pinned-row';
+    const open = iconButton(chat.title, () => { state.active = chat; showView('chat'); });
+    const unpin = iconButton('Désépingler', () => togglePin(chat));
+    row.append(open, unpin);
+    root.append(row);
   }
 }
 
@@ -171,7 +237,7 @@ async function refreshStatus() {
   }
 }
 
-async function loadMemories() {
+async function loadMemories(focusId) {
   const root = $('memory-list');
   root.replaceChildren();
   try {
@@ -184,6 +250,8 @@ async function loadMemories() {
     for (const item of items) {
       const card = document.createElement('article');
       card.className = 'memory-item';
+      card.id = 'memory-' + item.id;
+      card.tabIndex = -1;
       const text = document.createElement('p');
       text.textContent = item.content;
       const actions = document.createElement('div');
@@ -201,6 +269,62 @@ async function loadMemories() {
       card.append(text, actions);
       root.append(card);
     }
+    if (focusId) {
+      const card = $('memory-' + focusId);
+      card?.scrollIntoView({ block: 'center' });
+      card?.focus({ preventScroll: true });
+    }
+  } catch (error) { toast(error.message); }
+}
+
+function normalizeSearch(value) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').trim();
+}
+
+function renderSearch() {
+  const root = $('search-results');
+  const query = normalizeSearch($('search-input').value);
+  root.replaceChildren();
+  const chats = state.chats.filter(chat => !query || normalizeSearch(
+    chat.messages.map(message => message.content).join(' ')
+  ).includes(query)).slice(0, 8);
+  const memories = state.searchMemories.filter(item => !query || normalizeSearch(item.content).includes(query)).slice(0, 8);
+  function group(title, items, describe, action) {
+    if (!items.length) return;
+    const heading = document.createElement('div');
+    heading.className = 'search-group';
+    heading.textContent = title;
+    root.append(heading);
+    for (const item of items) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'search-result';
+      button.textContent = describe(item);
+      button.onclick = () => { $('search-dialog').close(); action(item); };
+      root.append(button);
+    }
+  }
+  group('Conversations', chats, chat => chat.title, chat => { state.active = chat; showView('chat'); });
+  group('Souvenirs', memories, item => item.content, item => showView('memories', item.id));
+  if (!chats.length && !memories.length) {
+    const empty = document.createElement('p');
+    empty.className = 'search-empty';
+    empty.textContent = query ? 'Aucun résultat.' : 'Aucune conversation ni aucun souvenir pour le moment.';
+    root.append(empty);
+  }
+}
+
+async function openSearch() {
+  if ($('search-dialog').open) return;
+  setMenu(false);
+  state.searchMemories = [];
+  $('search-input').value = '';
+  $('search-dialog').showModal();
+  $('search-input').focus();
+  renderSearch();
+  try {
+    state.searchMemories = await api('memories');
+    if ($('search-dialog').open) renderSearch();
   } catch (error) { toast(error.message); }
 }
 
@@ -242,7 +366,27 @@ function speak(text) {
 document.querySelectorAll('[data-view]').forEach(button => { button.onclick = () => showView(button.dataset.view); });
 document.querySelectorAll('[data-prompt]').forEach(button => { button.onclick = () => sendMessage(button.dataset.prompt); });
 $('new-chat').onclick = newChat;
-$('open-menu').onclick = () => setMenu(true);
+$('toggle-sidebar').onclick = toggleSidebar;
+$('open-search').onclick = openSearch;
+$('sidebar-collapse').onclick = toggleSidebar;
+$('sidebar-search').onclick = openSearch;
+$('rail-toggle').onclick = toggleSidebar;
+$('rail-new').onclick = newChat;
+$('rail-search').onclick = openSearch;
+$('pin-current').onclick = () => { if (state.active && state.chats.includes(state.active)) togglePin(state.active); };
+document.querySelectorAll('[data-rail-view]').forEach(button => {
+  button.onclick = () => showView(button.dataset.railView);
+});
+$('close-search').onclick = () => $('search-dialog').close();
+$('search-input').addEventListener('input', renderSearch);
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    openSearch();
+  }
+  if (event.key === 'Escape' && $('sidebar').classList.contains('open')) setMenu(false);
+});
+compactScreen.addEventListener('change', () => { setMenu(false); updateSidebarButton(); });
 $('close-menu').onclick = $('scrim').onclick = () => setMenu(false);
 $('input').addEventListener('input', resizeInput);
 $('input').addEventListener('keydown', event => {
@@ -276,4 +420,5 @@ $('test-voice').onclick = () => speak('Bonjour, je suis SAM. Voici un exemple de
 $('voice-rate').oninput = () => { $('rate-label').textContent = $('voice-rate').value + '×'; };
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', loadVoices);
 showView('chat');
+updateSidebarButton();
 refreshStatus();

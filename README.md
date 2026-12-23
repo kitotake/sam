@@ -10,7 +10,7 @@ Installez [Node.js](https://nodejs.org/) 22.13 ou une version plus récente. Dan
 npm start
 ```
 
-Ouvrez [SAM](http://127.0.0.1:3000). Le démarrage par défaut utilise des réponses de démonstration prédéfinies. Aucune installation de paquet npm n’est nécessaire. Arrêtez le serveur avec Ctrl+C.
+Ouvrez [SAM](http://127.0.0.1:3000). Le démarrage utilise Ollama par défaut. Aucune installation de paquet npm n’est nécessaire. Arrêtez le serveur avec Ctrl+C.
 
 ## Activer un vrai modèle local
 
@@ -19,9 +19,10 @@ Ouvrez [SAM](http://127.0.0.1:3000). Le démarrage par défaut utilise des répo
 3. Lancez SAM depuis le même terminal avec
 
 ```powershell
-$env:SAM_MODE = "ollama"
 npm start
 ```
+
+Pour utiliser uniquement les réponses de démonstration, définissez `SAM_MODE` sur `demo` avant le démarrage.
 
 L’état du moteur apparaît en haut de l’interface. Le modèle choisi représente environ 2,5 Go de téléchargement. La mémoire nécessaire en fonctionnement dépend aussi du contexte et du matériel. La GTX 1660 Super mentionnée dans le cahier des charges reste à vérifier en pratique.
 
