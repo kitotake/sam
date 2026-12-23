@@ -12,6 +12,7 @@ const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/transfer-client.js', ['transfer-client.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/icon.svg', ['icon.svg', 'image/svg+xml']]
 ]);
@@ -52,6 +53,16 @@ export function createSamServer({ store, model }) {
         return res.end(content);
       }
       if (req.method === 'GET' && path === '/api/status') return json(200, await model.status());
+      if (req.method === 'GET' && path === '/api/transfer')
+        return json(200, { version: 1, memories: store.list(), conversations: store.conversations() });
+      if (req.method === 'POST' && path === '/api/transfer/memory') {
+        const body = await readJson(req);
+        return json(200, { result: store.importMemory(body?.item) });
+      }
+      if (req.method === 'POST' && path === '/api/transfer/conversation') {
+        const body = await readJson(req);
+        return json(200, { result: store.importConversation(body?.item, body?.offset, body?.messages) });
+      }
       if (req.method === 'GET' && path === '/api/memories') return json(200, store.list());
       if (req.method === 'POST' && path === '/api/memories') {
         const body = await readJson(req);

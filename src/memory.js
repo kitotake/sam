@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { HttpError } from './errors.js';
+import { createTransfer } from './transfer.js';
 
 const SCHEMA_VERSION = 1;
 const STOPWORDS = new Set('les des une est que qui quoi pour dans avec sur mon mes ton tes son ses pas plus suis peux tu je il elle nous vous moi toi quel quelle comment aux ces cette'.split(' '));
@@ -58,6 +59,7 @@ export function createMemoryStore(path) {
   }
 
   return {
+    ...createTransfer(db, clean, normalize),
     list: () => list.all(),
     add(value, { kind = 'fact', topic = '', origin = 'explicit', replace = false } = {}) {
       const content = clean(value);

@@ -52,7 +52,7 @@ Le programme affiche les réponses aux mêmes huit questions et le temps écoul�
 - Un souvenir est enregistré uniquement après une action explicite dans **Mémoire**. Le bouton **Ajouter à la mémoire** prépare le texte pour relecture avant enregistrement.
 - Les souvenirs peuvent être consultés, modifiés et supprimés. Ils sont stockés dans `data/sam.sqlite` par défaut. Les souvenirs sont sélectionnés selon les mots du dernier message, dans la limite du contexte.
 - Le fichier `config/personality.txt` définit l’identité commune à l’application et à l’entraînement.
-- La lecture vocale utilise une voix française locale proposée par le navigateur, lorsqu’elle existe. Elle se déclenche au clic sur **Écouter**. La dictée et l’interruption vocale dépendent du navigateur.
+- La lecture vocale utilise une voix française locale proposée par le navigateur, lorsqu’elle existe. Elle se déclenche au clic sur **Écouter**. La dictée et la lecture automatique sont disponibles selon le navigateur. Le bouton du micro interrompt la lecture en cours.
 
 ## Organisation
 
@@ -72,7 +72,7 @@ Cette version utilise Node.js et une interface web pour obtenir rapidement un pr
 2. **Modèle** — intégration Ollama disponible. Comparer Qwen et Phi sur les mêmes questions et relever qualité, vitesse et mémoire.
 3. **Entraînement** — scripts et petit jeu d’exemples disponibles dans [le guide QLoRA](training/README.md). Entraînement et intégration du modèle spécialisé à valider sur un GPU adapté.
 4. **Mémoire** — gestion manuelle persistante disponible. La recherche par mots est disponible. Évaluer PostgreSQL si plusieurs appareils sont nécessaires.
-5. **Voix** — lecture locale initiale disponible. Ajouter la reconnaissance vocale et l’interruption.
+5. **Voix** — lecture configurable, dictée et interruption disponibles selon le navigateur.
 6. **Applications** — créer les clients Windows et Android et définir leur mode de connexion au backend.
 7. **Validation** — tester les conversations, la mémoire, les performances et les parcours sur chaque plateforme.
 
@@ -101,3 +101,14 @@ Les souvenirs peuvent être classés comme faits ou préférences et associés �
 Au premier démarrage avec une ancienne base, SAM crée une copie `.bak-v0` avant la migration. Les souvenirs existants sont conservés.
 
 La personnalité est versionnée dans `config/personality-version.txt`. Les scénarios de comparaison se trouvent dans `test/scenarios.json`. Pour comparer des modèles installés, lancer `node scripts/compare.js <modèle> [autre modèle]`.
+
+
+## Voix et transfert
+
+Dans **Réglages**, choisissez une voix française locale, la vitesse et la tonalité. La lecture automatique est facultative. Le bouton d’arrêt interrompt la lecture. Le micro arrête aussi la lecture et place la dictée dans le champ de message pour relecture avant envoi.
+
+La dictée locale dépend du navigateur et des composants linguistiques installés. Si elle est indisponible, vous pouvez autoriser le service vocal du navigateur dans les réglages. Ce service peut transmettre l’audio en ligne. La dictée ne démarre qu’après un clic sur le micro.
+
+Pour transférer les souvenirs, exportez un fichier depuis **Réglages**, puis importez-le dans une autre installation de SAM. Cochez **Inclure aussi les conversations** si vous souhaitez les transférer. Pour échanger les ajouts dans les deux sens, exportez ensuite depuis le second appareil et importez sur le premier.
+
+Les conversations dont les messages divergent et les souvenirs contradictoires sont signalés comme conflits. Les données locales restent intactes dans ces cas. Les suppressions, modifications de souvenirs et changements d’épingle ne sont pas propagés automatiquement. Conservez les fichiers exportés dans un endroit privé, car ils peuvent contenir vos conversations.

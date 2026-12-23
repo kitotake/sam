@@ -108,7 +108,9 @@
         <div class="composer-wrap">
           <form class="composer" id="composer">
             <textarea id="input" rows="1" maxlength="6000" placeholder="Écrivez un message à SAM…" aria-label="Votre message"></textarea>
-            <button type="submit" class="send" id="send" aria-label="Envoyer le message"><svg class="icon"><use href="#i-send"/></svg></button>
+            <button type="button" class="voice-control" id="dictate" aria-label="Commencer la dictée" title="Dictée" aria-pressed="false">🎙</button>
+              <button type="button" class="voice-control" id="stop-voice" aria-label="Arrêter la lecture" title="Arrêter la lecture" hidden>■</button>
+              <button type="submit" class="send" id="send" aria-label="Envoyer le message"><svg class="icon"><use href="#i-send"/></svg></button>
           </form>
           <div class="composer-note">Entrée pour envoyer <span>·</span> Maj + Entrée pour une nouvelle ligne <span>·</span> SAM est une IA</div>
         </div>
@@ -156,13 +158,28 @@
             <button class="secondary" id="clear-history">Supprimer tout l’historique</button>
           </div>
           <div class="panel settings-panel">
+            <h2>Transfert entre appareils</h2>
+            <p>Échangez un fichier SAM entre deux appareils. Les éléments en conflit sont conservés sur chaque appareil.</p>
+            <label><input type="checkbox" id="include-history"> Inclure aussi les conversations</label>
+            <button type="button" class="secondary" id="export-data">Exporter</button>
+            <button type="button" class="secondary" id="import-data">Importer</button>
+            <input type="file" id="transfer-file" accept=".json,application/json" hidden>
+            <p>Les suppressions ne sont pas propagées. Choisissez un fichier de confiance et conservez-le dans un endroit privé.</p>
+          </div>
+          <div class="panel settings-panel">
             <h2>Voix</h2>
             <p>Écoutez les réponses avec une voix française disponible dans votre navigateur.</p>
             <label for="voice-select">Voix de lecture</label>
             <select id="voice-select"><option value="">Voix par défaut</option></select>
             <label for="voice-rate">Vitesse <span id="rate-label">1×</span></label>
             <input id="voice-rate" type="range" min="0.7" max="1.5" step="0.1" value="1">
-            <button class="secondary" id="test-voice">Écouter un exemple</button>
+            <label for="voice-pitch">Tonalité <span id="pitch-label">1</span></label>
+            <input id="voice-pitch" type="range" min="0.5" max="1.5" step="0.1" value="1">
+            <label><input type="checkbox" id="auto-speak"> Lire automatiquement les réponses</label>
+            <label><input type="checkbox" id="online-dictation"> Autoriser le service vocal du navigateur</label>
+            <p>Selon le navigateur, la dictée peut envoyer l’audio à un service en ligne. Elle démarre uniquement lorsque vous appuyez sur le micro.</p>
+            <button type="button" class="secondary" id="test-voice">Écouter un exemple</button>
+            <button type="button" class="secondary" id="stop-settings-voice">Arrêter la lecture</button>
           </div>
         </div>
       </section>

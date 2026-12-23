@@ -206,3 +206,12 @@ dialog::backdrop { background: #000b; }
 .memory-item small { display: block; margin-bottom: 8px; opacity: .7; }
 .memory-form label { display: block; margin-top: 10px; }
 @media (hover: none) { .recent-row .recent-pin { opacity: 1; } }
+
+.voice-control { width: 40px; height: 42px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface-raised); }
+.voice-control[aria-pressed=true] { border-color: var(--orange-light); color: var(--orange-light); }
+.voice-control:hover { border-color: var(--orange-light); }
+#transfer-file { display: none; }
+@media (max-width: 390px) {
+  .composer { gap: 6px; padding-left: 10px; }
+  .voice-control { width: 34px; }
+}

@@ -1,5 +1,9 @@
+import { importSnapshot } from './transfer-client.js';
 const $ = id => document.getElementById(id);
 const state = { view: 'chat', chats: [], active: null, editing: null, voices: [], searchMemories: [] };
+const voicePrefs = loadVoicePrefs();
+let recognition = null;
+let currentUtterance = null;
 const titles = { chat: 'Conversations', pinned: 'Épinglées', memories: 'Mémoire', settings: 'Réglages' };
 let toastTimer;
 
@@ -48,6 +52,7 @@ function toggleSidebar() {
 }
 
 function showView(view, memoryId) {
+  if (view !== 'chat') stopDictation();
   state.view = view;
   for (const key of Object.keys(titles)) $(key + '-view').hidden = key !== view;
   document.querySelectorAll('[data-view]').forEach(button => {
@@ -227,6 +232,7 @@ function resizeInput() {
 async function sendMessage(value) {
   const content = value.trim();
   if (!content || state.active?.pending) return;
+  stopDictation();
   if (!state.active) newChat();
   const chat = state.active;
   if (!state.chats.includes(chat)) {
@@ -247,6 +253,7 @@ async function sendMessage(value) {
       if (chat.pinned) api('conversations/' + chat.id, { method: 'PUT', body: '{"pinned":true}' }).catch(error => toast(error.message));
     }
     chat.messages.push({ role: 'assistant', content: data.reply });
+    if ($('auto-speak').checked && state.active === chat && state.view === 'chat') speak(data.reply);
   } catch (error) {
     chat.messages.pop();
     if (state.active === chat) { $('input').value = content; resizeInput(); }
@@ -377,7 +384,7 @@ function loadVoices() {
     $('test-voice').disabled = true;
     return;
   }
-  const previous = $('voice-select').value;
+  const previous = voicePrefs.voice;
   state.voices = speechSynthesis.getVoices().filter(v => v.localService && /^fr(?:-|_)/i.test(v.lang));
   $('voice-select').replaceChildren();
   if (!state.voices.length) {
@@ -391,7 +398,8 @@ function loadVoices() {
       option.textContent = voice.name;
       $('voice-select').append(option);
     });
-    if (previous && Number(previous) < state.voices.length) $('voice-select').value = previous;
+    const index = state.voices.findIndex(v => v.voiceURI === previous);
+    if (index >= 0) $('voice-select').value = String(index);
   }
   $('test-voice').disabled = !state.voices.length;
 }
@@ -399,11 +407,18 @@ function loadVoices() {
 function speak(text) {
   loadVoices();
   if (!state.voices.length) { toast('Aucune voix française locale disponible dans ce navigateur.'); return; }
+  stopDictation();
   speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = state.voices[Number($('voice-select').value) || 0];
   utterance.lang = utterance.voice.lang;
   utterance.rate = Number($('voice-rate').value);
+  utterance.pitch = Number($('voice-pitch').value);
+  $('stop-voice').hidden = false;
+  currentUtterance = utterance;
+  utterance.onend = utterance.onerror = () => {
+    if (currentUtterance === utterance) { currentUtterance = null; $('stop-voice').hidden = true; }
+  };
   speechSynthesis.speak(utterance);
 }
 
@@ -487,9 +502,158 @@ $('edit-form').onsubmit = async event => {
 };
 $('refresh-status').onclick = refreshStatus;
 $('test-voice').onclick = () => speak('Bonjour, je suis SAM. Voici un exemple de ma voix.');
-$('voice-rate').oninput = () => { $('rate-label').textContent = $('voice-rate').value + '×'; };
+$('voice-rate').oninput = updateVoicePrefs;
+$('voice-pitch').oninput = updateVoicePrefs;
+$('voice-select').onchange = updateVoicePrefs;
+$('auto-speak').onchange = updateVoicePrefs;
+$('online-dictation').onchange = updateVoicePrefs;
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', loadVoices);
 showView('chat');
 updateSidebarButton();
 refreshStatus();
 loadHistory();
+
+function loadVoicePrefs() {
+  const defaults = { voice: '', rate: 1, pitch: 1, auto: false, online: false };
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem('sam-voice') || '{}') }; }
+  catch { return defaults; }
+}
+
+function applyVoicePrefs() {
+  $('voice-rate').value = voicePrefs.rate;
+  $('voice-pitch').value = voicePrefs.pitch;
+  $('auto-speak').checked = !!voicePrefs.auto;
+  $('online-dictation').checked = !!voicePrefs.online;
+  $('rate-label').textContent = $('voice-rate').value + '×';
+  $('pitch-label').textContent = $('voice-pitch').value;
+}
+
+function updateVoicePrefs() {
+  if (state.voices.length) voicePrefs.voice = state.voices[Number($('voice-select').value)]?.voiceURI || '';
+  voicePrefs.rate = Number($('voice-rate').value);
+  voicePrefs.pitch = Number($('voice-pitch').value);
+  voicePrefs.auto = $('auto-speak').checked;
+  voicePrefs.online = $('online-dictation').checked;
+  $('rate-label').textContent = voicePrefs.rate + '×';
+  $('pitch-label').textContent = String(voicePrefs.pitch);
+  try { localStorage.setItem('sam-voice', JSON.stringify(voicePrefs)); } catch {}
+}
+
+function stopSpeech() {
+  currentUtterance = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  $('stop-voice').hidden = true;
+}
+
+function stopDictation() {
+  if (recognition) {
+    const active = recognition;
+    recognition = null;
+    active.abort();
+  }
+  $('dictate').setAttribute('aria-pressed', 'false');
+  $('dictate').setAttribute('aria-label', 'Commencer la dictée');
+}
+
+function startDictation() {
+  if (recognition) { stopDictation(); return; }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) { toast('La dictée est indisponible dans ce navigateur.'); return; }
+  const session = new Recognition();
+  if (!voicePrefs.online) {
+    if (!('processLocally' in session)) {
+      toast('Activez le service vocal du navigateur dans les réglages pour utiliser la dictée.');
+      return;
+    }
+    session.processLocally = true;
+  }
+  stopSpeech();
+  session.lang = 'fr-FR';
+  session.continuous = false;
+  session.interimResults = false;
+  session.onresult = event => {
+    if (recognition !== session) return;
+    let text = '';
+    for (let i = event.resultIndex; i < event.results.length; i++)
+      if (event.results[i].isFinal) text += event.results[i][0].transcript;
+    if (text.trim()) {
+      const input = $('input');
+      input.value = (input.value.trimEnd() + (input.value.trim() ? ' ' : '') + text.trim()).slice(0, input.maxLength);
+      resizeInput();
+      input.focus();
+    }
+  };
+  session.onerror = event => {
+    if (recognition !== session) return;
+    recognition = null;
+    $('dictate').setAttribute('aria-pressed', 'false');
+    $('dictate').setAttribute('aria-label', 'Commencer la dictée');
+    toast('Dictée indisponible : ' + event.error + '. Vérifiez les réglages du navigateur.');
+  };
+  session.onend = () => {
+    if (recognition === session) {
+      recognition = null;
+      $('dictate').setAttribute('aria-pressed', 'false');
+      $('dictate').setAttribute('aria-label', 'Commencer la dictée');
+    }
+  };
+  recognition = session;
+  $('dictate').setAttribute('aria-pressed', 'true');
+  $('dictate').setAttribute('aria-label', 'Arrêter la dictée');
+  try { session.start(); } catch { stopDictation(); toast('Impossible de démarrer la dictée.'); }
+}
+
+$('dictate').onclick = startDictation;
+$('stop-voice').onclick = stopSpeech;
+$('stop-settings-voice').onclick = stopSpeech;
+applyVoicePrefs();
+
+async function refreshTransferred() {
+  const data = await api('conversations');
+  for (const saved of data.conversations) {
+    const current = state.chats.find(c => c.id === saved.id);
+    if (current && !current.pending) Object.assign(current, saved, { saved: true });
+    else if (!current) state.chats.push({ ...saved, saved: true, pending: false });
+  }
+  renderRecent();
+  if (state.view === 'chat') renderChat();
+  if (state.view === 'memories') await loadMemories();
+  if (state.view === 'pinned') renderPinned();
+}
+
+$('export-data').onclick = async () => {
+  try {
+    const data = await api('transfer');
+    if (!$('include-history').checked) data.conversations = [];
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'sam-transfer-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Fichier de transfert préparé.');
+  } catch (error) { toast(error.message); }
+};
+
+$('import-data').onclick = () => $('transfer-file').click();
+$('transfer-file').onchange = async () => {
+  const file = $('transfer-file').files[0];
+  $('transfer-file').value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || data.version !== 1 || !Array.isArray(data.memories) || !Array.isArray(data.conversations))
+      throw new Error('Fichier SAM non reconnu.');
+    if (state.chats.some(c => c.pending)) return toast('Attendez la fin de la réponse en cours.');
+    if (!confirm('Importer ' + data.memories.length + ' souvenir(s) et ' + data.conversations.length +
+      ' conversation(s) ? Les conflits seront ignorés.')) return;
+    $('import-data').disabled = $('export-data').disabled = true;
+    const counts = await importSnapshot(data, (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) }));
+    await refreshTransferred();
+    toast('Import terminé. Ajouts : ' + counts.added + ', fusions : ' + counts.merged +
+      ', inchangés : ' + counts.unchanged + ', conflits : ' + counts.conflict + '.');
+  } catch (error) {
+    toast('Import interrompu : ' + error.message + ' Certains éléments peuvent déjà être importés.');
+  } finally { $('import-data').disabled = $('export-data').disabled = false; }
+};
