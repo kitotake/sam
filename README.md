@@ -48,11 +48,11 @@ Le programme affiche les réponses aux mêmes huit questions et le temps écoul�
 
 ## Conversations et mémoire
 
-- Les conversations restent dans la page ouverte et disparaissent au rechargement. Les vingt derniers messages au maximum sont proposés au moteur, avec une limite supplémentaire de longueur du contexte.
+- Les conversations sont conservées dans SQLite si l’historique est activé. Les vingt derniers messages au maximum sont proposés au moteur, avec une limite supplémentaire de longueur du contexte.
 - Un souvenir est enregistré uniquement après une action explicite dans **Mémoire**. Le bouton **Ajouter à la mémoire** prépare le texte pour relecture avant enregistrement.
-- Les souvenirs peuvent être consultés, modifiés et supprimés. Ils sont stockés dans `data/sam.sqlite` par défaut. Les plus récents, dans la limite de 3 000 caractères, sont fournis au modèle.
+- Les souvenirs peuvent être consultés, modifiés et supprimés. Ils sont stockés dans `data/sam.sqlite` par défaut. Les souvenirs sont sélectionnés selon les mots du dernier message, dans la limite du contexte.
 - Le fichier `config/personality.txt` définit l’identité commune à l’application et à l’entraînement.
-- La lecture vocale utilise une voix française locale proposée par le navigateur, lorsqu’elle existe. Elle se déclenche au clic sur **Écouter**. La dictée et l’interruption vocale sont prévues pour une prochaine étape.
+- La lecture vocale utilise une voix française locale proposée par le navigateur, lorsqu’elle existe. Elle se déclenche au clic sur **Écouter**. La dictée et l’interruption vocale dépendent du navigateur.
 
 ## Organisation
 
@@ -71,7 +71,7 @@ Cette version utilise Node.js et une interface web pour obtenir rapidement un pr
 1. **Identité** — personnalité et limites définies dans `config/personality.txt`.
 2. **Modèle** — intégration Ollama disponible. Comparer Qwen et Phi sur les mêmes questions et relever qualité, vitesse et mémoire.
 3. **Entraînement** — scripts et petit jeu d’exemples disponibles dans [le guide QLoRA](training/README.md). Entraînement et intégration du modèle spécialisé à valider sur un GPU adapté.
-4. **Mémoire** — gestion manuelle persistante disponible. Ajouter ensuite une recherche par pertinence et évaluer PostgreSQL si plusieurs appareils sont nécessaires.
+4. **Mémoire** — gestion manuelle persistante disponible. La recherche par mots est disponible. Évaluer PostgreSQL si plusieurs appareils sont nécessaires.
 5. **Voix** — lecture locale initiale disponible. Ajouter la reconnaissance vocale et l’interruption.
 6. **Applications** — créer les clients Windows et Android et définir leur mode de connexion au backend.
 7. **Validation** — tester les conversations, la mémoire, les performances et les parcours sur chaque plateforme.

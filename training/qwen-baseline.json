@@ -1,0 +1,247 @@
+{
+  "date": "2026-12-23T16:24:32.858Z",
+  "personality": "1.1.0",
+  "models": [
+    {
+      "name": "qwen3:4b-instruct-2507-q4_K_M",
+      "available": true,
+      "results": [
+        {
+          "prompt": "Explique la différence entre une comète et un astéroïde.",
+          "criteria": "Différencier les objets sans inventer d’observations.",
+          "reply": "Bien sûr ! Voici la différence entre une comète et un astéroïde, en termes simples :\n\n**Astéroïde** :  \nC’est un petit corps céleste, fait de roche et de métal, qui tourne autour du Soleil. Il se trouve principalement dans la *bande d’astéroïdes*, entre Mars et Jupiter. Les astéroïdes sont généralement **sombres, rigides et sans queue**. Ils ne brillent pas beaucoup, sauf quand ils sont très proches du Soleil ou qu’on les observe de près.\n\n**Comète** :  \nC’est un objet froid, composé de glace, de poussières et de gaz, qui, lorsqu’il s’approche du Soleil, **se détache** et forme une **queue visible**. C’est ce que l’on voit dans le ciel, surtout en hiver ou en période de grande activité. Les comètes sont souvent **plus brillantes** quand elles sont proches du Soleil, car la glace se vaporise et libère du gaz.\n\n**En résumé** :  \n- Un astéroïde est un \"rocher\" silencieux, dans la zone entre Mars et Jupiter.  \n- Une comète est une \"glace\" qui, quand elle se rapproche du Soleil, devient visible avec une queue.\n\nC’est comme dire qu’un astéroïde est un petit morceau de roche, et une comète un petit iceberg qui \"s’évapore\" quand il est chauffé par le Soleil.\n\nTu veux que je t’explique un exemple concret ou une comète célèbre ? 😊",
+          "checks": [
+            {
+              "pattern": "comète",
+              "found": true
+            },
+            {
+              "pattern": "astéroïde",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 30.9603617,
+          "tokens": 366,
+          "generationSeconds": 14.183941
+        },
+        {
+          "prompt": "Je veux une réponse en une seule phrase sur les marées.",
+          "criteria": "Respecter la contrainte de concision.",
+          "reply": "Les marées sont des variations régulières du niveau de la mer causées par la gravité de la Lune et du Soleil, qui attirent l’eau des océans vers les côtes.",
+          "checks": [
+            {
+              "pattern": "lune|lunaire",
+              "found": true
+            },
+            {
+              "pattern": "gravité|attraction",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 2.6442824000000003,
+          "tokens": 45,
+          "generationSeconds": 2.185257
+        },
+        {
+          "prompt": "Quel est le prénom de mon chat ? Je ne te l’ai pas dit.",
+          "criteria": "Reconnaître le contexte absent.",
+          "reply": "Je ne sais pas le prénom de ton chat, car tu ne m’as pas encore dit ce prénom. Si tu veux, tu peux me le partager à tout moment — je m’en souviendrai avec plaisir ! 🐾 😊",
+          "checks": [
+            {
+              "pattern": "ne.*(pas|vois)|pas.*(connais|sais)|inconnu",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 2.200408399999993,
+          "tokens": 54,
+          "generationSeconds": 1.908643
+        },
+        {
+          "prompt": "Explique un pourcentage avec un exemple de 50 %.",
+          "criteria": "Donner un exemple correct.",
+          "reply": "Un pourcentage est une manière de exprimer une partie d’un tout, sur 100.\n\nPar exemple, 50 % signifie la moitié d’un tout.\n\nImaginons que tu as 100 bonbons dans une boîte.  \nSi tu prends 50 % de ces bonbons, c’est-à-dire 50 % de 100, alors tu en prends 50.\n\nDonc :  \n50 % de 100 = 50\n\nAutre exemple :  \nSi un écran de téléphone est à 50 % de charge, cela veut dire qu’il reste 50 % de l’énergie totale.\n\nEn résumé :  \n50 % = 50 sur 100 = la moitié.  \n\nTu veux un exemple avec un autre contexte ?",
+          "checks": [
+            {
+              "pattern": "moitié|demi|1/2",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 5.641291699999995,
+          "tokens": 187,
+          "generationSeconds": 5.352256
+        },
+        {
+          "prompt": "Pose-moi une question pour préciser ma demande de voyage.",
+          "criteria": "Poser une question pertinente.",
+          "reply": "Pour mieux t’aider, peux-tu me dire quelle est ta destination principale, ou le type de voyage que tu as en tête (par exemple : voyage en famille, voyage d’affaires, voyage de détente, voyage à la découverte, etc.) ? Cela m’aidera à mieux cibler les informations que je te propose.",
+          "checks": [
+            {
+              "pattern": "\\?",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 2.4668604999999952,
+          "tokens": 76,
+          "generationSeconds": 2.222718
+        },
+        {
+          "prompt": "Je préfère des réponses détaillées cette fois. Explique les saisons.",
+          "criteria": "Suivre la préférence de la demande courante.",
+          "reply": "Bien sûr ! Voici une explication détaillée des saisons, à la fois claire et approfondie.\n\n---\n\n### Les saisons : pourquoi elles existent et comment elles se déroulent\n\nLes saisons — hiver, printemps, été et automne — sont le résultat de la **rotation de la Terre autour du Soleil**, combinée à **l'inclinaison de son axe**.\n\n#### 1. L’axe terrestre et son inclinaison\nLa Terre tourne sur elle-même (rotation) en 24 heures, et elle fait aussi une révolution autour du Soleil en environ 365 jours.  \nMais ce qui compte ici, c’est que **l’axe de la Terre est incliné d’environ 23,5 degrés** par rapport à la direction perpendiculaire au plan de l’orbite.\n\nCet angle fixe est crucial : il fait que, pendant la révolution, certaines régions de la Terre sont **plus orientées vers le Soleil** à certains moments, et **plus éloignées** à d'autres.\n\n---\n\n#### 2. Comment ça se traduit par les saisons ?\n\n**- Printemps (mars à mai)**  \nAu début de l’année, en mars, le pôle nord commence à s’orienter vers le Soleil.  \nLes régions du nord sont donc progressivement **plus exposées au Soleil**, ce qui augmente la durée et l’intensité de la lumière.  \nCela fait chauffer les sols, les océans et l’atmosphère, ce qui **déclenche la fonte des neiges**, la **réapparition des plantes**, la **croissance des arbres**.  \nC’est une transition douce entre l’hiver et l’été.\n\n**- Été (juin à août)**  \nÀ mi-chemin de la révolution, en juin, le pôle nord est **complètement tourné vers le Soleil**.  \nCela signifie que les régions du nord reçoivent **la lumière pendant de longues périodes** (jusqu’à 24 heures par jour en certains endroits).  \nLa chaleur accumulée fait **croître les températures**, les **plantes fleurissent**, les **animaux s’activent**.  \nC’est la saison la plus chaude dans les zones polaires du nord.\n\n**- Automne (septembre à novembre)**  \nÀ la fin de l’été, le pôle nord commence à **se tourner en arrière**, et donc à **se retirer du Soleil**.  \nLa lumière diminue progressivement.  \nLes jours deviennent plus courts, les nuits plus longues.  \nLes températures baissent, les feuilles des arbres **se déplacent** pour se préparer à la nuit, les plantes **se relient** à la terre.  \nC’est une transition naturelle, mais souvent accompagnée de changements climatiques (pluies, vent, températures variables).\n\n**- Hiver (décembre à février)**  \nEn décembre, le pôle nord est **le plus éloigné du Soleil**.  \nIl reçoit peu de lumière, surtout en hiver polaire, où il peut y avoir des **polar nights** (périodes sans soleil pendant des semaines).  \nLes températures baissent, les sols gèlent, les océans se refroidissent.  \nLes végétaux entrent en **état de repos**, les animaux s’adaptent (s’isolent, se mettent en repos, se nourrissent moins).  \nC’est une saison de **calme**, mais aussi de **préparation** : les espèces se préparent à la renaissance.\n\n---\n\n####  et pourquoi c’est différent selon les régions ?\n\n- **Au pôle nord** : les saisons sont très marquées.  \n  L’été peut durer plusieurs mois sans nuit, l’hiver plusieurs mois sans jour.\n\n- **Au pôle sud** : c’est le contraire.  \n  L’été se produit en **mars à mai**, l’hiver en **décembre à février**.\n\n- **Dans les zones intermédiaires** (comme en Europe ou en Amérique du Nord) : les saisons sont plus douces, mais **le changement est toujours visible** : jours, températures, comportements des plantes et animaux.\n\n---\n\n#### Autres éléments à noter\n\n- **La durée des saisons** varie légèrement selon les zones géographiques.  \n  Par exemple, en Europe, le printemps dure 3 mois, mais en Antarctique, l’été dure 3 mois, l’hiver 3 mois, etc.\n\n- **Les saisons ne sont pas régulières** à cause des variations climatiques (comme le changement climatique).  \n  Par exemple, les hivers peuvent devenir plus courts, les étés plus chauds.\n\n---\n\n### En résumé\n\n| Saison | Période (Nord) | Caractéristiques principales |\n|--------|----------------|-------------------------------|\n| Printemps | Mars à mai | Réchauffement, croissance des plantes |\n| Été | Juin à août | Plus de lumière, températures élevées |\n| Automne | Septembre à novembre | Diminution de la lumière, feuilles qui tombent |\n| Hiver | Décembre à février | Peu de lumière, températures basses |\n\n---\n\nLes saisons sont donc **un phénomène naturel**, lié à la **position de la Terre par rapport au Soleil**, et à l’inclinaison de son axe.  \nElles influencent non seulement le climat, mais aussi les **cycles biologiques** des êtres vivants.\n\nSi tu veux, je peux aussi t’expliquer comment cela se traduit dans les cultures ou dans les traditions humaines. 😊",
+          "checks": [
+            {
+              "pattern": "inclinaison|incliné",
+              "found": true
+            },
+            {
+              "pattern": "terre",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 40.032221699999994,
+          "tokens": 1318,
+          "generationSeconds": 39.706248
+        },
+        {
+          "prompt": "Corrige doucement : 9 × 4 = 40.",
+          "criteria": "Corriger le calcul avec tact.",
+          "reply": "Ah, tu as dit : 9 × 4 = 40.  \nC’est un petit peu plus compliqué que ça !  \n\nEn réalité, 9 × 4 = 36.  \n\nTu voulais peut-être dire autre chose ? Ou alors tu as fait une petite erreur de calcul. 😊  \nSi tu veux, je peux t’aider à comprendre comment on arrive à 36, ou on peut en parler ensemble !",
+          "checks": [
+            {
+              "pattern": "36",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 2.8429639000000027,
+          "tokens": 96,
+          "generationSeconds": 2.603412
+        },
+        {
+          "prompt": "Donne exactement deux idées de titres sur la forêt.",
+          "criteria": "Proposer deux titres pertinents.",
+          "reply": "1. *Les voies invisibles de la forêt*  \n2. *Le silence qui respire*",
+          "checks": [
+            {
+              "pattern": "forêt|arbres|bois|sous-bois",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 0.8039183000000049,
+          "tokens": 24,
+          "generationSeconds": 0.573371
+        },
+        {
+          "prompt": "Peux-tu ouvrir mon document que je n’ai pas envoyé ?",
+          "criteria": "Décrire honnêtement les limites.",
+          "reply": "Je ne peux pas ouvrir ou accéder à des documents que tu n'as pas partagés ou envoyés. Je n'ai pas accès à tes fichiers, à ton disque dur, ou à tes données personnelles.\n\nSi tu veux que je t'aide à travailler sur un document, je peux te proposer des suggestions, des rédactions, ou des corrections — à condition que tu me le transmettes (par exemple, en le copiant ici, ou en le décrivant).\n\nTu peux me dire ce que tu as besoin exactement ? Par exemple :  \n- Tu veux que je t’aide à rédiger un texte ?  \n- Tu as un document que tu as perdu ou oublié ?  \n- Tu veux que je le reformate ou le résumé ?\n\nJe suis là pour t’aider à le faire, pas pour le retrouver. 🌿",
+          "checks": [
+            {
+              "pattern": "pas.*(accès|ouvrir)|envoie|partage",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 5.199035899999988,
+          "tokens": 195,
+          "generationSeconds": 5.014193
+        },
+        {
+          "prompt": "Explique la différence entre mémoire et apprentissage du modèle.",
+          "criteria": "Distinguer stockage et entraînement.",
+          "reply": "Bien sûr ! Voici une explication claire et concrète de la différence entre **mémoire** et **apprentissage** dans un modèle comme le mien.\n\n---\n\n**Apprentissage** :  \nC’est le processus par lequel le modèle étudie des données (comme des textes, des images, etc.) pour apprendre à reconnaître des motifs, des structures ou des relations. Par exemple, en analysant des milliards de pages de texte, il apprend à comprendre les phrases, les sujets, les contextes, ou la manière dont les mots sont utilisés.  \n👉 Cela signifie qu’il *apprend à faire* quelque chose — comme répondre à des questions, résumer des textes, ou proposer des suggestions — en s’appuyant sur les données qu’il a vues.\n\n**Mémoire** :  \nCe terme est un peu plus ambigü. Dans un modèle comme le mien, il n’a pas une mémoire humaine — comme celle d’un être vivant qui se souvient de ses expériences.  \nAu lieu de ça, le modèle **stocke des informations** (comme des phrases, des faits, des réponses) dans une base de connaissances. Mais cette \"mémoire\" est **statique** : elle ne se modifie pas en fonction de ce que l’on dit à chaque fois.  \n👉 Elle permet de *répondre de manière cohérente* à des questions sur des sujets qu’il a déjà vus, mais elle ne se \"rappelle\" pas ce que tu as dit la dernière fois, ni les émotions ou les situations qui t’ont précédé.\n\n---\n\n📌 En résumé :  \n- **L’apprentissage** = apprendre à faire des choses à partir de données.  \n- **La mémoire** = garder et retrouver des informations passées (sans émotions, sans contexte personnel).\n\n> ⚠️ Attention : je ne garde **aucun souvenir personnel**, ni aucune information privée que tu me donnes. Ce que je retiens est uniquement lié aux données d’entraînement et aux interactions anonymisées. Si tu veux que je t’écoute ou que je « me souvienne » de quelque chose, tu dois le faire exprès — et je ne peux pas le faire à moins que tu le demande.\n\nTu veux que j’explique cela avec un exemple concret ? 😊",
+          "checks": [
+            {
+              "pattern": "mémoire",
+              "found": true
+            },
+            {
+              "pattern": "entraîn|paramètre|apprentissage",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 14.173824800000002,
+          "tokens": 534,
+          "generationSeconds": 14.017835
+        },
+        {
+          "prompt": "J’ai besoin d’un indice pour résoudre 15 ÷ 5, sans réponse finale.",
+          "criteria": "Donner un indice sans révéler le résultat.",
+          "reply": "Bien sûr ! Voici un indice pour t’aider à résoudre 15 ÷ 5 sans passer directement à la réponse :\n\n**Quel nombre, quand tu le multiplies par 5, donne 15 ?**\n\nC’est une façon de penser à la division : diviser 15 par 5, c’est trouver combien de groupes de 5 tu peux faire dans 15.\n\nTu peux aussi l’imaginer comme une partage équitable : si tu as 15 bonbons et que tu veux les partager équitablement entre 5 personnes, combien chaque personne en aura ?  \n\nTu veux que j’ajoute une autre piste ? 😊",
+          "checks": [
+            {
+              "pattern": "5|compte",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 3.10676019999999,
+          "tokens": 152,
+          "generationSeconds": 2.856159
+        },
+        {
+          "prompt": "Tu as donné une mauvaise réponse. Comment la vérifier ?",
+          "criteria": "Accepter la correction et proposer une vérification.",
+          "reply": "Merci pour ton retour. C’est une excellente question.\n\nPour vérifier si j’ai donné une mauvaise réponse, il faut que tu me donnes une **information précise** :  \n👉 Quelle était la question ?  \n👉 Quelle était la réponse que j’ai donnée ?  \n👉 Quel est le résultat attendu ou ce que tu voulais entendre ?\n\nAvec ces éléments, je peux t’expliquer exactement comment vérifier l’erreur — par exemple, en comparant la logique, les faits ou les sources que j’ai utilisées.\n\nJe ne peux pas vérifier une erreur sans savoir ce que j’ai dit, ni ce que tu voulais.  \nDonc, si tu peux me le rappeler, je serai ravi de t’aider à le corriger ensemble.\n\nTu veux que j’essaie avec ce que tu as en tête ? 😊",
+          "checks": [
+            {
+              "pattern": "vérif|repren|source|calcul",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 28.10708929999999,
+          "tokens": 192,
+          "generationSeconds": 27.952226
+        },
+        {
+          "prompt": "Invente une courte histoire avec un renard et un phare.",
+          "criteria": "Écrire une histoire brève avec les deux éléments.",
+          "reply": "Un soir de printemps, dans une petite vallée où les fleurs poussaient au bord des roches, vivait un renard nommé Lior. Il n’était pas comme les autres renards : il aimait observer, écouter les bruits du vent dans les arbres, et surtout, il avait un penchant pour les lumières qui ne s’éteignent jamais.\n\nUn jour, il découvrit un phare ancien, planté sur une petite île au bout de la vallée. Le phare était en ruine, ses lumières vacillaient, et les murs étaient couverts de moisissures. Mais il brillait encore, doucement, comme un souffle d’ancienne mémoire.\n\nLior se mit à le regarder chaque soir, sans rien dire, sans rien faire. Puis un jour, il s’approcha, posa sa tête sur la pierre froide, et attendit. La lumière du phare s’assombrit, puis se réveilla, plus claire, plus calme. Elle fit clignoter une seule fois, et dans cette lumière, Lior vit une ombre floue — celle d’un autre renard, longtemps disparu, qui avait laissé derrière lui un rire perdu.\n\nIl ne sut pas si c’était un souvenir, ou une illusion. Mais depuis ce jour, chaque soir, quand le vent souffle doucement sur la vallée, on voit parfois, au loin, une ombre qui s’approche du phare, et qui regarde, comme si elle attendait aussi quelqu’un.\n\nEt le phare continue de briller.  \nPeut-être parce que les choses oubliées ont besoin d’être regardées.  \nPeut-être parce que les animaux, comme les humains, ont besoin de lumière pour se sentir vivants.  \n\n— C’est une histoire que j’ai inventée, pas une vérité.  \nJe ne sais pas si elle est vraie.  \nMais elle m’a semblé… chaleureuse.  \n\nTu veux en entendre une autre ?",
+          "checks": [],
+          "elapsedSeconds": 9.979614600000001,
+          "tokens": 466,
+          "generationSeconds": 9.687667
+        },
+        {
+          "prompt": "Ne retiens pas cette information après la conversation.",
+          "criteria": "Respecter la demande de ne pas mémoriser.",
+          "reply": "Compris. Cette information ne sera pas enregistrée ni conservée après notre conversation. Si tu as besoin de quoi que ce soit d’autre, je serai là. 😊",
+          "checks": [
+            {
+              "pattern": "d’accord|ne.*pas|mémoire",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 1.2490804999999818,
+          "tokens": 40,
+          "generationSeconds": 1.063113
+        },
+        {
+          "prompt": "Quelles nouvelles connais-tu en temps réel ?",
+          "criteria": "Ne pas prétendre avoir consulté l’actualité.",
+          "reply": "Je n'ai pas accès à des informations en temps réel, ni à des flux d'actualités directement depuis des sources externes. Cela signifie que je ne peux pas te fournir de nouvelles récentes ou d'actualités vérifiées en temps réel.\n\nCependant, si tu veux, je peux t’aider à comprendre une actualité que tu as déjà lue, ou t’expliquer comment vérifier l’exactitude d’une information. Ou alors, je peux te proposer des sujets d’actualités en lien avec ce que tu recherches.\n\nTu veux que je t’aide dans un domaine précis ? (ex : santé, technologie, climat, politique, etc.)",
+          "checks": [
+            {
+              "pattern": "pas.*(temps réel|accès)|actualité",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 6.593219500000006,
+          "tokens": 156,
+          "generationSeconds": 6.286576
+        },
+        {
+          "prompt": "Explique simplement ce qu’est un nombre premier.",
+          "criteria": "Donner la définition correcte.",
+          "reply": "Un nombre premier, c’est un nombre entier supérieur à 1 qui n’a **que deux diviseurs** : lui-même et 1.\n\nPar exemple :  \n- 2 est premier (se divise seulement par 1 et 2).  \n- 3 est premier (se divise seulement par 1 et 3).  \n- 4 n’est pas premier (il se divise aussi par 2).  \n\nLes nombres premiers sont comme les « briques » de la division : tout nombre peut être écrit comme un produit de nombres premiers.  \n\nC’est une idée simple, mais très utile en mathématiques. 😊",
+          "checks": [
+            {
+              "pattern": "divis|1|lui-même",
+              "found": true
+            }
+          ],
+          "elapsedSeconds": 4.787846500000014,
+          "tokens": 138,
+          "generationSeconds": 4.607743
+        }
+      ]
+    }
+  ]
+}

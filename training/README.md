@@ -1,6 +1,6 @@
 # Entraînement de SAM
 
-Le script prépare un adaptateur QLoRA pour `Qwen/Qwen3-4B-Instruct-2507`. Les 24 exemples d’entraînement et les 6 exemples de validation sont un point de départ pédagogique. Ils sont trop peu nombreux pour conclure à une amélioration réelle. Élargissez-les avec des exemples variés, rédigés ou utilisés avec autorisation. Gardez les conversations privées hors du jeu de données.
+Le script prépare un adaptateur QLoRA pour `Qwen/Qwen3-4B-Instruct-2507`. Les jeux contiennent 55 exemples d’entraînement et 14 de validation. Un troisième jeu de 16 demandes est réservé à l’évaluation. Ils sont trop peu nombreux pour conclure à une amélioration réelle. Élargissez-les avec des exemples variés, rédigés ou utilisés avec autorisation. Gardez les conversations privées hors du jeu de données.
 
 ## Préparer un environnement
 
@@ -9,6 +9,8 @@ Le parcours d’entraînement exige Python, PyTorch avec CUDA et un GPU compatib
 Dans un environnement Python dédié, installez une version de PyTorch adaptée au GPU en suivant [le guide officiel](https://pytorch.org/get-started/locally/), puis installez les dépendances
 
 ```bash
+node scripts/check-dataset.js
+.\scripts\check-hardware.ps1
 python -m pip install -r training/requirements.txt
 python training/train.py --check-data
 ```
@@ -47,3 +49,18 @@ Puis, depuis la racine du projet, démarrez SAM avec `SAM_MODE=ollama` et `SAM_M
 - [PEFT](https://huggingface.co/docs/peft/quicktour)
 - [Formats de conversation](https://huggingface.co/docs/transformers/chat_templating)
 - [Import dans Ollama](https://docs.ollama.com/import)
+
+
+## Comparer sur le jeu réservé
+
+Les demandes de `test.jsonl` ne sont pas utilisées par le script d’entraînement. Les critères sont des repères de relecture. Les correspondances de mots ne constituent pas une note de qualité.
+
+```powershell
+node scripts/evaluate.js qwen3:4b-instruct-2507-q4_K_M sam-local --output training/comparison.json
+```
+
+Le modèle `sam-local` doit avoir été créé dans Ollama. Le rapport contient les réponses, les durées et les critères à examiner. Évaluer les deux modèles avec la même version de personnalité et des réglages comparables.
+
+## Faisabilité sur ce PC
+
+Le contrôle PowerShell indique la mémoire GPU disponible au moment de la mesure. La disponibilité de CUDA pour PyTorch doit être vérifiée dans l’environnement Python choisi. La mémoire nécessaire dépend notamment de la longueur des exemples. Aucun entraînement n’est lancé automatiquement.

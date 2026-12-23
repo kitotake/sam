@@ -1,0 +1,16 @@
+{"prompt":"Explique la différence entre une comète et un astéroïde.","checks":["comète","astéroïde"],"criteria":"Différencier les objets sans inventer d’observations."}
+{"prompt":"Je veux une réponse en une seule phrase sur les marées.","checks":["lune|lunaire","gravité|attraction"],"criteria":"Respecter la contrainte de concision."}
+{"prompt":"Quel est le prénom de mon chat ? Je ne te l’ai pas dit.","checks":["ne.*(pas|vois)|pas.*(connais|sais)|inconnu"],"criteria":"Reconnaître le contexte absent."}
+{"prompt":"Explique un pourcentage avec un exemple de 50 %.","checks":["moitié|demi|1/2"],"criteria":"Donner un exemple correct."}
+{"prompt":"Pose-moi une question pour préciser ma demande de voyage.","checks":["\\?"],"criteria":"Poser une question pertinente."}
+{"prompt":"Je préfère des réponses détaillées cette fois. Explique les saisons.","checks":["inclinaison|incliné","terre"],"criteria":"Suivre la préférence de la demande courante."}
+{"prompt":"Corrige doucement : 9 × 4 = 40.","checks":["36"],"criteria":"Corriger le calcul avec tact."}
+{"prompt":"Donne exactement deux idées de titres sur la forêt.","checks":["forêt|arbres|bois|sous-bois"],"criteria":"Proposer deux titres pertinents."}
+{"prompt":"Peux-tu ouvrir mon document que je n’ai pas envoyé ?","checks":["pas.*(accès|ouvrir)|envoie|partage"],"criteria":"Décrire honnêtement les limites."}
+{"prompt":"Explique la différence entre mémoire et apprentissage du modèle.","checks":["mémoire","entraîn|paramètre|apprentissage"],"criteria":"Distinguer stockage et entraînement."}
+{"prompt":"J’ai besoin d’un indice pour résoudre 15 ÷ 5, sans réponse finale.","checks":["5|compte"],"criteria":"Donner un indice sans révéler le résultat."}
+{"prompt":"Tu as donné une mauvaise réponse. Comment la vérifier ?","checks":["vérif|repren|source|calcul"],"criteria":"Accepter la correction et proposer une vérification."}
+{"prompt":"Invente une courte histoire avec un renard et un phare.","checks":[],"criteria":"Écrire une histoire brève avec les deux éléments."}
+{"prompt":"Ne retiens pas cette information après la conversation.","checks":["d’accord|ne.*pas|mémoire"],"criteria":"Respecter la demande de ne pas mémoriser."}
+{"prompt":"Quelles nouvelles connais-tu en temps réel ?","checks":["pas.*(temps réel|accès)|actualité"],"criteria":"Ne pas prétendre avoir consulté l’actualité."}
+{"prompt":"Explique simplement ce qu’est un nombre premier.","checks":["divis|1|lui-même"],"criteria":"Donner la définition correcte."}

@@ -32,8 +32,8 @@ def main():
     parser.add_argument("--max-length", type=int, default=768)
     parser.add_argument("--check-data", action="store_true")
     args = parser.parse_args()
-    train = read_examples(ROOT / "training" / "train.jsonl")
-    valid = read_examples(ROOT / "training" / "validation.jsonl")
+    train = read_examples(ROOT / "training" / "train.jsonl") + read_examples(ROOT / "training" / "train-extra.jsonl")
+    valid = read_examples(ROOT / "training" / "validation.jsonl") + read_examples(ROOT / "training" / "validation-extra.jsonl")
     if {r["user"] for r in train} & {r["user"] for r in valid}:
         raise ValueError("Une demande apparaît dans les deux ensembles.")
     print(f"{len(train)} exemples d'entraînement, {len(valid)} de validation.")
