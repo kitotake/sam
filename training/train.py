@@ -28,9 +28,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="Qwen/Qwen3-4B-Instruct-2507")
     parser.add_argument("--output", default=str(ROOT / "training" / "output" / "sam-lora"))
-    parser.add_argument("--epochs", type=float, default=2)
-    parser.add_argument("--max-length", type=int, default=768)
+    parser.add_argument("--epochs", type=float, default=1)
+    parser.add_argument("--max-length", type=int, default=256)
+    parser.add_argument("--batch-size", type=int, default=2)
+    parser.add_argument("--gradient-accumulation-steps", type=int, default=1)
     parser.add_argument("--check-data", action="store_true")
+    parser.add_argument("--smoke-test", action="store_true", help="Exécuter un seul pas d’entraînement réel")
     args = parser.parse_args()
     train = read_examples(ROOT / "training" / "train.jsonl") + read_examples(ROOT / "training" / "train-extra.jsonl")
     valid = read_examples(ROOT / "training" / "validation.jsonl") + read_examples(ROOT / "training" / "validation-extra.jsonl")
@@ -39,6 +42,10 @@ def main():
     print(f"{len(train)} exemples d'entraînement, {len(valid)} de validation.")
     if args.check_data:
         return
+
+    output = Path(args.output)
+    if output.exists() and any(output.iterdir()):
+        raise ValueError("Le dossier de sortie doit être vide.")
 
     import torch
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
@@ -52,7 +59,7 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    personality = (ROOT / "config" / "personality.txt").read_text(encoding="utf-8").strip()
+    personality = (ROOT / "training" / "system-prompt.txt").read_text(encoding="utf-8").strip()
 
     def encode(row):
         prompt = [{"role": "system", "content": personality},
@@ -70,6 +77,10 @@ def main():
 
     train_data = [encode(row) for row in train]
     valid_data = [encode(row) for row in valid]
+    if args.smoke_test:
+        train_data = sorted(train_data, key=lambda row: len(row["input_ids"]), reverse=True)[
+            :args.batch_size * args.gradient_accumulation_steps]
+        valid_data = sorted(valid_data, key=lambda row: len(row["input_ids"]), reverse=True)[:1]
 
     def collate(rows):
         length = max(len(row["input_ids"]) for row in rows)
@@ -92,8 +103,9 @@ def main():
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"], bias="none"))
     settings = TrainingArguments(
         output_dir=args.output, num_train_epochs=args.epochs,
-        per_device_train_batch_size=1, per_device_eval_batch_size=1,
-        gradient_accumulation_steps=8, gradient_checkpointing=True,
+        per_device_train_batch_size=args.batch_size, per_device_eval_batch_size=1,
+        gradient_accumulation_steps=args.gradient_accumulation_steps, gradient_checkpointing=True,
+        max_steps=1 if args.smoke_test else -1,
         learning_rate=2e-4, bf16=dtype == torch.bfloat16, fp16=dtype == torch.float16,
         eval_strategy="epoch", save_strategy="epoch", save_total_limit=2,
         load_best_model_at_end=True, metric_for_best_model="eval_loss",
@@ -104,6 +116,7 @@ def main():
     trainer.save_model(args.output)
     tokenizer.save_pretrained(args.output)
     print(trainer.evaluate())
+    print("Pic mémoire CUDA (Mio) :", round(torch.cuda.max_memory_allocated() / 1024**2, 1))
     print(f"Adaptateur enregistré dans {args.output}")
 
 
