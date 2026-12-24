@@ -69,7 +69,7 @@ export function SettingsView(p: Props) {
       <label><input type="checkbox" checked={prefs.auto} onChange={e => setPrefs({ ...prefs, auto: e.target.checked })} /> Lire automatiquement les réponses</label>
       <label><input type="checkbox" checked={prefs.online} onChange={e => setPrefs({ ...prefs, online: e.target.checked })} /> Autoriser le service vocal du navigateur</label>
       <label><input type="checkbox" checked={p.wake} onChange={e => p.setWake(e.target.checked)} /> Activer « Hey SAM » (le micro écoute tant que la page Conversations est ouverte)</label>
-      <p>La lecture est générée localement par Qwen3-TTS. La dictée démarre au clic sur le micro et peut utiliser un service vocal du navigateur.</p>
+      <p>La lecture utilise Qwen3-TTS local. Le bouton micro dicte une phrase; le bouton avec l’onde démarre une conversation mains libres. « Hey SAM » reste désactivé tant que tu ne coches pas l’option ci-dessus. La reconnaissance est locale si le navigateur la prend en charge; sinon, l’option de service vocal du navigateur permet la reconnaissance en ligne.</p>
       <button className="secondary" onClick={() => p.voice.speak('Bonjour, je suis SAM. Voici un exemple de ma voix.')}>Écouter un exemple</button>{' '}
       <button className="secondary" onClick={p.voice.stop}>Arrêter la lecture</button>
     </div>

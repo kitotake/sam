@@ -45,7 +45,7 @@ Le prototype reste disponible avec `npm run start:legacy`. Son interface est dan
 
 La barre latérale donne accès aux conversations, aux épingles, à la recherche, aux souvenirs et aux réglages. L’historique peut être désactivé. Les souvenirs sont ajoutés explicitement, modifiables et supprimables. Les sujets permettent de repérer les contradictions.
 
-La voix française locale du navigateur est configurable. Le micro interrompt la lecture et prépare une dictée à relire avant envoi. Selon le navigateur, le service de dictée peut être en ligne, ce qui demande un choix explicite. Le transfert de données reste manuel par fichier JSON. Les modifications et suppressions ne sont pas propagées automatiquement.
+Qwen3-TTS fournit la lecture vocale locale. Le micro prépare une dictée à relire avant envoi; le bouton d’onde démarre une conversation mains libres. « Hey SAM » est désactivé par défaut et peut être activé dans les réglages. La reconnaissance dépend du navigateur : elle reste locale si son moteur le prend en charge, sinon le service vocal en ligne doit être autorisé explicitement. Le transfert de données reste manuel par fichier JSON. Les modifications et suppressions ne sont pas propagées automatiquement.
 
 ## Tests
 
@@ -60,4 +60,4 @@ Pour inclure un échange réel avec Ollama dans les tests Python, définir `SAM_
 
 ## Suite
 
-La phase 3 concerne l’entraînement LoRA et l’évaluation. Voir [le guide d’entraînement](training/README.md). PostgreSQL et pgvector sont prévus en phase 4, la voix avec Whisper ou équivalent en phase 5, Tauri Windows et Kotlin Android en phase 6. Les rapports historiques figurent dans `PHASE_2_REPORT.md` et `PHASE_3_REPORT.md`.
+La phase 3 concerne l’entraînement LoRA et l’évaluation. Voir [le guide d’entraînement](training/README.md). PostgreSQL et pgvector restent prévus en phase 4. La phase 5 inclut actuellement Qwen3-TTS et la reconnaissance vocale du navigateur; le microphone réel et WebView2 doivent encore être validés. Tauri Windows et Kotlin Android sont prévus en phase 6. Voir l’[audit des phases 2 à 5](docs/AUDIT_PHASES_2_5.md) et les rapports P2/P3.
