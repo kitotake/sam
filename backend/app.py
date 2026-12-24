@@ -6,6 +6,7 @@ from uuid import uuid4
 from fastapi import Body, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from .errors import SamError
@@ -13,6 +14,7 @@ from .model import OllamaModel
 from .personality import ROOT, build_messages
 from .security import LocalOnly
 from .store import Store, valid_id
+from .voice import SpeechService, VOICES
 
 
 def validate_history(value):
@@ -38,9 +40,11 @@ def create_app(db_path=None, model=None):
         store = Store(db_path or os.getenv("SAM_DB", str(ROOT / "data/sam.sqlite")))
         app.state.store = store
         app.state.model = model or OllamaModel()
+        app.state.speech = SpeechService()
         try:
             yield
         finally:
+            app.state.speech.close()
             store.close()
 
     app = FastAPI(title="SAM", lifespan=lifespan)
@@ -75,6 +79,26 @@ def create_app(db_path=None, model=None):
     @app.get("/api/status")
     async def status():
         return await app.state.model.status()
+
+    @app.get("/api/speech/status")
+    async def speech_status(request: Request):
+        return {"installed": request.app.state.speech.installed, "voices": sorted(VOICES)}
+
+    @app.post("/api/speech")
+    async def speak(request: Request, body: dict = Body(...)):
+        text = body.get("text")
+        voice = body.get("voice", "Serena")
+        if not isinstance(text, str) or not text.strip() or len(text) > 4000:
+            raise SamError(400, "Texte de lecture invalide.")
+        if voice not in VOICES:
+            raise SamError(400, "Voix de lecture invalide.")
+        try:
+            audio = await request.app.state.speech.synthesize(text.strip(), voice)
+        except FileNotFoundError:
+            raise SamError(503, "Qwen3-TTS n’est pas installé.")
+        except Exception as exc:
+            raise SamError(503, "Qwen3-TTS n’a pas pu lire ce texte.") from exc
+        return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/memories")
     async def memories(request: Request):

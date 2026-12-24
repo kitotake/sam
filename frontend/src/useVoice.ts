@@ -13,43 +13,51 @@ interface Preferences { voice: string; rate: number; pitch: number; auto: boolea
 
 export function useVoice(notify: (message: string) => void) {
   const [prefs, setPrefs] = useState<Preferences>(() => {
-    const defaults = { voice: '', rate: 1, pitch: 1, auto: false, online: false };
-    try { return { ...defaults, ...JSON.parse(localStorage.getItem('sam-voice') || '{}') }; }
+    const defaults = { voice: 'Serena', rate: 1, pitch: 1, auto: false, online: false };
+    try { const saved = JSON.parse(localStorage.getItem('sam-voice') || '{}');
+      const voices = ['Serena', 'Vivian', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee'];
+      return { ...defaults, ...saved, voice: voices.includes(saved.voice) ? saved.voice : defaults.voice }; }
     catch { return defaults; }
   });
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const recognition = useRef<Recognition | null>(null);
-  const utterance = useRef<SpeechSynthesisUtterance | null>(null);
-  useEffect(() => {
-    if (!('speechSynthesis' in window)) return;
-    const load = () => setVoices(speechSynthesis.getVoices().filter(v => v.localService && /^fr(?:-|_)/i.test(v.lang)));
-    load(); speechSynthesis.addEventListener('voiceschanged', load);
-    return () => { speechSynthesis.removeEventListener('voiceschanged', load); speechSynthesis.cancel(); };
-  }, []);
+  const player = useRef<HTMLAudioElement | null>(null);
+  const audioUrl = useRef<string | null>(null);
+  const speechRequest = useRef<AbortController | null>(null);
   useEffect(() => { try { localStorage.setItem('sam-voice', JSON.stringify(prefs)); } catch { /* stockage indisponible */ } }, [prefs]);
   const stopListening = useCallback(() => {
     const active = recognition.current; recognition.current = null;
     active?.abort(); setListening(false);
   }, []);
   const stop = useCallback(() => {
-    utterance.current = null;
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    speechRequest.current?.abort(); speechRequest.current = null;
+    if (player.current) { player.current.pause(); player.current.src = ''; player.current = null; }
+    if (audioUrl.current) { URL.revokeObjectURL(audioUrl.current); audioUrl.current = null; }
     setSpeaking(false);
   }, []);
   useEffect(() => () => { recognition.current?.abort(); }, []);
-  function speak(text: string) {
-    const voice = voices.find(v => v.voiceURI === prefs.voice) || voices[0];
-    if (!voice || !('speechSynthesis' in window)) { notify('Aucune voix française locale disponible.'); return; }
+  async function speak(text: string) {
     stopListening(); stop();
-    const current = new SpeechSynthesisUtterance(text);
-    current.voice = voice; current.lang = voice.lang; current.rate = prefs.rate; current.pitch = prefs.pitch;
-    utterance.current = current; setSpeaking(true);
-    current.onend = current.onerror = () => {
-      if (utterance.current === current) { utterance.current = null; setSpeaking(false); }
-    };
-    speechSynthesis.speak(current);
+    const controller = new AbortController(); speechRequest.current = controller;
+    setSpeaking(true);
+    try {
+      const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice: prefs.voice }), signal: controller.signal });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Qwen3-TTS est indisponible.');
+      }
+      const url = URL.createObjectURL(await response.blob());
+      if (speechRequest.current !== controller) { URL.revokeObjectURL(url); return; }
+      audioUrl.current = url;
+      const current = new Audio(url); player.current = current; current.playbackRate = prefs.rate;
+      current.onended = current.onerror = () => { if (player.current === current) stop(); };
+      await current.play();
+    } catch (error) {
+      if (!controller.signal.aborted) notify((error as Error).message || 'Lecture impossible.');
+      if (speechRequest.current === controller) stop();
+    }
   }
   function dictate(onText: (text: string) => void) {
     if (recognition.current) { stopListening(); return; }
@@ -74,5 +82,5 @@ export function useVoice(notify: (message: string) => void) {
     recognition.current = session; setListening(true);
     try { session.start(); } catch { stopListening(); notify('Impossible de démarrer la dictée.'); }
   }
-  return { prefs, setPrefs, voices, listening, speaking, speak, stop, dictate, stopListening };
+  return { prefs, setPrefs, listening, speaking, speak, stop, dictate, stopListening };
 }

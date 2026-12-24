@@ -57,15 +57,17 @@ export function SettingsView(p: Props) {
     <div className="panel settings-panel"><h2>Voix</h2>
       <label htmlFor="voice">Voix de lecture</label>
       <select id="voice" value={prefs.voice} onChange={e => setPrefs({ ...prefs, voice: e.target.value })}>
-        <option value="">Voix par défaut</option>{p.voice.voices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
+        <option value="Serena">Serena · chaleureuse et douce</option>
+        <option value="Vivian">Vivian · claire et vive</option>
+        <option value="Ryan">Ryan · masculine, dynamique</option>
+        <option value="Aiden">Aiden · masculine, claire</option>
+        <option value="Uncle_Fu">Uncle Fu · masculine, grave</option>
       </select>
       <label htmlFor="rate">Vitesse {prefs.rate}×</label>
       <input id="rate" type="range" min="0.7" max="1.5" step="0.1" value={prefs.rate} onChange={e => setPrefs({ ...prefs, rate: +e.target.value })} />
-      <label htmlFor="pitch">Tonalité {prefs.pitch}</label>
-      <input id="pitch" type="range" min="0.5" max="1.5" step="0.1" value={prefs.pitch} onChange={e => setPrefs({ ...prefs, pitch: +e.target.value })} />
       <label><input type="checkbox" checked={prefs.auto} onChange={e => setPrefs({ ...prefs, auto: e.target.checked })} /> Lire automatiquement les réponses</label>
       <label><input type="checkbox" checked={prefs.online} onChange={e => setPrefs({ ...prefs, online: e.target.checked })} /> Autoriser le service vocal du navigateur</label>
-      <p>Selon le navigateur, la dictée peut envoyer l’audio à un service en ligne. Elle démarre au clic sur le micro.</p>
+      <p>La lecture est générée localement par Qwen3-TTS. La dictée démarre au clic sur le micro et peut utiliser un service vocal du navigateur.</p>
       <button className="secondary" onClick={() => p.voice.speak('Bonjour, je suis SAM. Voici un exemple de ma voix.')}>Écouter un exemple</button>{' '}
       <button className="secondary" onClick={p.voice.stop}>Arrêter la lecture</button>
     </div>

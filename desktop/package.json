@@ -1,0 +1,6 @@
+{
+  "name": "sam-desktop",
+  "private": true,
+  "scripts": { "dev": "cargo run --manifest-path src-tauri/Cargo.toml", "build": "tauri build --no-bundle" },
+  "devDependencies": { "@tauri-apps/cli": "2.13.0" }
+}
