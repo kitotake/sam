@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { splitText } from './speech';
 
 interface RecognitionEvent { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [index: number]: { transcript: string } }> }
 interface Recognition {
@@ -25,6 +26,7 @@ export function useVoice(notify: (message: string) => void) {
   const audioContext = useRef<AudioContext | null>(null);
   const audioSource = useRef<AudioBufferSourceNode | null>(null);
   const speechRequest = useRef<AbortController | null>(null);
+  const analyser = useRef<AnalyserNode | null>(null);
   useEffect(() => { try { localStorage.setItem('sam-voice', JSON.stringify(prefs)); } catch { /* stockage indisponible */ } }, [prefs]);
   const stopListening = useCallback(() => {
     const active = recognition.current; recognition.current = null;
@@ -37,39 +39,81 @@ export function useVoice(notify: (message: string) => void) {
       try { audioSource.current.stop(); } catch { /* source déjà arrêté */ }
       audioSource.current.disconnect(); audioSource.current = null;
     }
+    analyser.current = null;
     if (audioContext.current) {
       const context = audioContext.current; audioContext.current = null;
       void context.close().catch(() => undefined);
     }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, []);
-  useEffect(() => () => { recognition.current?.abort(); }, []);
+  useEffect(() => () => { recognition.current?.abort(); stop(); }, [stop]);
+  // Volume de la voix de SAM, de 0 à 1 ; -1 quand il n'est pas mesurable.
+  const getLevel = useCallback(() => {
+    const node = analyser.current;
+    if (!node) return -1;
+    const data = new Uint8Array(node.fftSize);
+    node.getByteTimeDomainData(data);
+    const power = data.reduce((sum, v) => sum + ((v - 128) / 128) ** 2, 0) / data.length;
+    return Math.min(1, Math.sqrt(power) * 4);
+  }, []);
+  // Secours : une voix française installée sur l'appareil.
+  function browserSpeak(parts: string[], controller: AbortController) {
+    const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+    const voice = synth?.getVoices().find(v => v.localService && /^fr[-_]/i.test(v.lang));
+    if (!synth || !voice) return false;
+    parts.forEach((part, i) => {
+      const utterance = new SpeechSynthesisUtterance(part);
+      utterance.voice = voice; utterance.lang = voice.lang; utterance.rate = prefs.rate;
+      if (i === parts.length - 1) utterance.onend = utterance.onerror = () => { if (speechRequest.current === controller) stop(); };
+      synth.speak(utterance);
+    });
+    return true;
+  }
   async function speak(text: string) {
     stopListening(); stop();
+    const parts = splitText(text);
+    if (!parts.length) return;
     const controller = new AbortController(); speechRequest.current = controller;
+    const current = () => speechRequest.current === controller;
     setSpeaking(true);
+    let started = 0;
     try {
       // Déverrouiller la sortie audio pendant le clic, avant l'attente de Qwen3-TTS.
       const context = new AudioContext(); audioContext.current = context;
       const ready = context.resume();
-      const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, voice: prefs.voice }), signal: controller.signal });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Qwen3-TTS est indisponible.');
+      const node = context.createAnalyser(); node.fftSize = 256; node.connect(context.destination);
+      const load = async (part: string) => {
+        const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: part, voice: prefs.voice }), signal: controller.signal });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || 'Qwen3-TTS est indisponible.');
+        }
+        return context.decodeAudioData(await response.arrayBuffer());
+      };
+      let next = load(parts[0]);
+      for (let i = 0; i < parts.length; i++) {
+        const buffer = await next;
+        await ready;
+        if (!current()) return;
+        if (context.state !== 'running') throw new Error('Le navigateur a bloqué la sortie audio. Clique de nouveau sur Écouter.');
+        const source = context.createBufferSource(); audioSource.current = source;
+        source.buffer = buffer; source.playbackRate.value = prefs.rate; source.connect(node);
+        const ended = new Promise<void>(resolve => { source.onended = () => resolve(); });
+        analyser.current = node; source.start(); started++;
+        // Préparer la suite pendant la lecture du morceau en cours.
+        if (i + 1 < parts.length) { next = load(parts[i + 1]); next.catch(() => undefined); }
+        await ended;
+        analyser.current = null;
+        if (!current()) return;
       }
-      const buffer = await context.decodeAudioData(await response.arrayBuffer());
-      if (speechRequest.current !== controller || audioContext.current !== context) return;
-      await ready;
-      if (speechRequest.current !== controller || audioContext.current !== context) return;
-      if (context.state !== 'running') throw new Error('Le navigateur a bloqué la sortie audio. Clique de nouveau sur Écouter.');
-      const source = context.createBufferSource(); audioSource.current = source;
-      source.buffer = buffer; source.playbackRate.value = prefs.rate; source.connect(context.destination);
-      source.onended = () => { if (audioSource.current === source) stop(); };
-      source.start();
+      stop();
     } catch (error) {
-      if (!controller.signal.aborted) notify((error as Error).message || 'Lecture impossible.');
-      if (speechRequest.current === controller) stop();
+      if (!current()) return;
+      if (!started && browserSpeak(parts, controller)) { notify('Qwen3-TTS indisponible : voix du navigateur utilisée.'); return; }
+      notify((error as Error).message || 'Lecture impossible.');
+      stop();
     }
   }
   function dictate(onText: (text: string) => void) {
@@ -95,5 +139,5 @@ export function useVoice(notify: (message: string) => void) {
     recognition.current = session; setListening(true);
     try { session.start(); } catch { stopListening(); notify('Impossible de démarrer la dictée.'); }
   }
-  return { prefs, setPrefs, listening, speaking, speak, stop, dictate, stopListening };
+  return { prefs, setPrefs, listening, speaking, speak, stop, dictate, stopListening, getLevel };
 }

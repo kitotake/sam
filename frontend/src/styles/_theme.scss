@@ -89,9 +89,6 @@ button:disabled { opacity: .55; cursor: wait; }
 .chat-view { display: flex; flex-direction: column; }
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
 .welcome { width: min(760px, 100%); margin: auto; padding: 28px 20px 20px; text-align: center; }
-.orb { width: 144px; height: 144px; margin: 0 auto 25px; border-radius: 50%; position: relative; background: radial-gradient(circle at 30% 23%, #fed7aa 0, #fb923c 19%, #c2410c 48%, #762704 76%, #3b1608 100%); box-shadow: inset -8px -12px 25px #39140070, inset 3px 4px 12px #fff5, 0 12px 32px #c2410c40, 0 0 0 8px #fb923c20; }
-.orb::before { content: ""; position: absolute; inset: -18px; border: 1px solid #fb923c55; border-radius: 50%; }
-.orb-lines { width: 100%; height: 100%; }
 .eyebrow { color: var(--cyan); font-weight: 750; font-size: 10px; letter-spacing: .19em; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .eyebrow span { display: block; width: 19px; height: 2px; border-radius: 4px; background: var(--cyan); }
 h1 { margin: 10px 0 8px; font-size: clamp(34px, 4vw, 52px); letter-spacing: -.055em; line-height: 1.13; font-weight: 730; overflow-wrap: anywhere; }
@@ -184,7 +181,6 @@ dialog::backdrop { background: #000b; }
   .toolbar-button { width: 33px; height: 33px; }
   .breadcrumb > span:first-of-type, .slash { display: none; }
   .status { padding: 6px 9px; font-size: 11px; }
-  .orb { width: 112px; height: 112px; margin-bottom: 20px; }
   .welcome { padding: 24px 16px 12px; }
   .intro { font-size: 15px; }
   .suggestions { gap: 8px; margin-top: 22px; }
@@ -215,3 +211,5 @@ dialog::backdrop { background: #000b; }
   .composer { gap: 6px; padding-left: 10px; }
   .voice-control { width: 34px; }
 }
+.orb-stage { width: fit-content; max-width: 100%; margin: 0 auto 12px; border-radius: 50%; background: radial-gradient(circle, #050302 58%, transparent 71%); line-height: 0; }
+.orb-stage.compact { margin-bottom: 0; }

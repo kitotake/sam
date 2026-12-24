@@ -134,7 +134,7 @@ export function App() {
           <div className={'status' + (status?.ready && status.mode !== 'demo' ? ' ready' : '')}><span className="status-dot" />{status?.label || 'Hors ligne'}</div></div>
       </header>
       {view === 'chat' && <ChatView chat={current} draft={draft} setDraft={setDraft} send={text => void send(text)} remember={remember}
-        speak={voice.speak} stop={voice.stop} speaking={voice.speaking} dictate={voice.dictate} listening={voice.listening} />}
+        speak={voice.speak} stop={voice.stop} speaking={voice.speaking} dictate={voice.dictate} listening={voice.listening} getLevel={voice.getLevel} />}
       {view === 'pinned' && <section className="view content-view"><div className="content-inner">
         <div className="eyebrow"><span /> ESPACE PERSONNEL</div><h1>Conversations épinglées</h1>
         {current && <button className="secondary" onClick={() => void pin(current)}>{current.pinned ? 'Désépingler' : 'Épingler'} la conversation actuelle</button>}

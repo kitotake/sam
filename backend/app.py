@@ -1,3 +1,5 @@
+import threading
+import asyncio
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
@@ -93,7 +95,14 @@ def create_app(db_path=None, model=None):
         if voice not in VOICES:
             raise SamError(400, "Voix de lecture invalide.")
         try:
-            audio = await request.app.state.speech.synthesize(text.strip(), voice)
+            cancelled = threading.Event()
+            task = asyncio.create_task(request.app.state.speech.synthesize(text.strip(), voice, cancelled))
+            # Une lecture arrêtée dans le navigateur ne doit plus attendre son tour.
+            while not task.done():
+                if await request.is_disconnected():
+                    cancelled.set()
+                await asyncio.wait({task}, timeout=0.2)
+            audio = task.result()
         except FileNotFoundError:
             raise SamError(503, "Qwen3-TTS n’est pas installé.")
         except Exception as exc:

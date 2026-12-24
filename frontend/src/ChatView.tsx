@@ -1,11 +1,13 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction, type FormEvent, type KeyboardEvent } from 'react';
 import { Icon } from './Icons';
+import { SamOrb } from './SamOrb';
 import type { Chat } from './types';
 
 interface Props {
   chat?: Chat; draft: string; setDraft: Dispatch<SetStateAction<string>>; send: (text: string) => void; remember: (text: string) => void;
   speak: (text: string) => void; stop: () => void; speaking: boolean;
   dictate: (callback: (text: string) => void) => void; listening: boolean;
+  getLevel?: () => number;
 }
 export function ChatView(p: Props) {
   const { draft, setDraft } = p;
@@ -19,12 +21,11 @@ export function ChatView(p: Props) {
   function key(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
   }
+  const orbState = p.listening ? 'listening' : p.speaking ? 'speaking' : p.chat?.pending ? 'thinking' : 'idle';
   return <section className="view chat-view">
     <div className="chat-scroll" ref={scroll}>
       {!p.chat?.messages.length ? <div className="welcome">
-        <div className="orb"><svg className="orb-lines" viewBox="0 0 144 144" aria-hidden="true">
-          <g fill="none" stroke="#fff5"><ellipse cx="72" cy="72" rx="56" ry="22" transform="rotate(-35 72 72)" />
-            <ellipse cx="72" cy="72" rx="56" ry="22" transform="rotate(35 72 72)" /></g></svg></div>
+        <div className="orb-stage"><SamOrb state={orbState} getLevel={p.getLevel} size={220} /></div>
         <div className="eyebrow"><span /> VOTRE COMPAGNON IA</div>
         <h1>Bonjour, je suis <em>SAM.</em></h1>
         <p className="intro">Une intelligence artificielle personnelle pour discuter, réfléchir et avancer à vos côtés.</p>
@@ -45,6 +46,7 @@ export function ChatView(p: Props) {
         {p.chat.pending && <p className="empty-recent">SAM prépare sa réponse…</p>}
       </div>}
     </div>
+    {!!p.chat?.messages.length && orbState !== 'idle' && <div className="orb-stage compact"><SamOrb state={orbState} getLevel={p.getLevel} size={96} /></div>}
     <div className="composer-wrap"><form className="composer" onSubmit={submit}>
       <textarea aria-label="Votre message" rows={1} maxLength={6000} placeholder="Écrivez un message à SAM…"
         value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={key} />
