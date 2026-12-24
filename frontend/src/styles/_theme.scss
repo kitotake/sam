@@ -213,3 +213,10 @@ dialog::backdrop { background: #000b; }
 }
 .orb-stage { width: fit-content; max-width: 100%; margin: 0 auto 12px; border-radius: 50%; background: radial-gradient(circle, #050302 58%, transparent 71%); line-height: 0; }
 .orb-stage.compact { margin-bottom: 0; }
+.demo { position: fixed; inset: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 40px; padding: 24px; overflow: auto; background: #050302; color: #f4ede4; }
+.demo-panel { width: min(380px, 100%); border: 1px solid #6b4a2a; border-radius: 16px; padding: 24px; animation: demo-in .4s ease-out;
+  h2 { color: #ffb45e; margin: 8px 0; }
+  button { margin-right: 8px; padding: 8px 16px; border: 1px solid #6b4a2a; border-radius: 99px; background: none; color: inherit; cursor: pointer; }
+}
+@keyframes demo-in { from { opacity: 0; transform: translateX(20px); } }
+@media (prefers-reduced-motion: reduce) { .demo-panel { animation: none; } }

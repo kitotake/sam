@@ -8,6 +8,7 @@ import { SettingsView } from './SettingsView';
 import { Sidebar } from './Sidebar';
 import { useVoice } from './useVoice';
 import { useConversation } from './useConversation';
+import { Demo, isDemoRequest } from './Demo';
 import type { Chat, Memory, Status, View } from './types';
 
 export function App() {
@@ -25,6 +26,7 @@ export function App() {
   const [initialMemory, setInitialMemory] = useState('');
   const [memoryVersion, setMemoryVersion] = useState(0);
   const [notice, setNotice] = useState('');
+  const [demo, setDemo] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notify = useCallback((message: string) => {
     setNotice(message);
@@ -34,7 +36,7 @@ export function App() {
   const voice = useVoice(notify);
   const current = chats.find(c => c.id === active);
   const busy = chats.some(c => c.pending);
-  const conversation = useConversation(voice, { send: text => void send(text), busy: !!current?.pending, visible: view === 'chat', notify });
+  const conversation = useConversation(voice, { send: text => void send(text), busy: !!current?.pending, visible: view === 'chat' && !demo, notify });
 
   const reloadMemories = useCallback(async () => { setMemories(await api<Memory[]>('memories')); }, []);
   const refreshStatus = useCallback(async () => {
@@ -74,6 +76,7 @@ export function App() {
     setInitialMemory(text.slice(0, 1000)); setMemoryVersion(v => v + 1); navigate('memories');
   }
   async function send(text: string) {
+    if (isDemoRequest(text)) { voice.stop(); setDraft(''); setDemo(true); return; }
     voice.stopListening();
     const id = active || crypto.randomUUID();
     if (current?.pending) return;
@@ -153,6 +156,7 @@ export function App() {
     </main>
     {search && <Search chats={chats} memories={memories} close={() => setSearch(false)} openChat={openChat}
       openMemory={() => navigate('memories')} />}
+    {demo && <Demo close={() => setDemo(false)} />}
     {notice && <div className="notice" role="status">{notice}</div>}
   </div>;
 }
