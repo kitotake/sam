@@ -31,10 +31,12 @@ class SpeechService:
         env = os.environ.copy()
         env["HF_HOME"] = str(self.cache)
         env["HF_HUB_DISABLE_XET"] = "1"
+        # Le worker reçoit du JSON UTF-8 même si Windows utilise cp1252 par défaut.
+        env["PYTHONUTF8"] = "1"
         self._process = subprocess.Popen(
             [str(self.python), "-u", str(self.worker)], cwd=ROOT, env=env,
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            text=True, encoding="utf-8", bufsize=1,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", bufsize=1,
         )
         return self._process
 
@@ -50,6 +52,7 @@ class SpeechService:
             # Au-delà du délai, on tue le worker : la lecture de sortie se débloque.
             watchdog = threading.Timer(self.timeout, process.kill)
             watchdog.start()
+            diagnostics = []
             try:
                 process.stdin.write(json.dumps({"text": text, "voice": voice}, ensure_ascii=False) + "\n")
                 process.stdin.flush()
@@ -57,11 +60,18 @@ class SpeechService:
                     line = process.stdout.readline()
                     if not line:
                         self._process = None
-                        raise RuntimeError("Worker vocal arrêté ou trop lent")
+                        detail = "\n".join(diagnostics[-20:])
+                        message = "Worker vocal arrêté ou trop lent"
+                        if detail:
+                            message += ":\n" + detail
+                        raise RuntimeError(message)
                     try:
                         result = json.loads(line)
                     except json.JSONDecodeError:
-                        # Third-party libraries may print startup notices to stdout.
+                        # Garder les derniers diagnostics de Qwen, au lieu de les jeter.
+                        message = line.strip()
+                        if message:
+                            diagnostics.append(message[:1000])
                         continue
                     if isinstance(result, dict) and ("audio" in result or "error" in result):
                         break

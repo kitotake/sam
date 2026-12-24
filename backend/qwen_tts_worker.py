@@ -1,7 +1,12 @@
 import base64
 import io
 import json
+import os
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from backend.tts_cache import resolve_model_source
 
 import soundfile as sf
 import torch
@@ -16,7 +21,7 @@ def get_model():
     if model is None:
         device = "cuda:0" if torch.cuda.is_available() else "cpu"
         model = Qwen3TTSModel.from_pretrained(
-            MODEL_ID,
+            resolve_model_source(MODEL_ID, os.getenv("HF_HOME")),
             device_map=device,
             # Float32 avoids invalid sampling probabilities on GTX 16 series cards.
             dtype=torch.float32,

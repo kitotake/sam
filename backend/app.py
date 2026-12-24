@@ -1,5 +1,6 @@
 import threading
 import asyncio
+import logging
 from contextlib import asynccontextmanager
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ from .personality import ROOT, build_messages
 from .security import LocalOnly
 from .store import Store, valid_id
 from .voice import SpeechService, VOICES
+
+logger = logging.getLogger(__name__)
 
 
 def validate_history(value):
@@ -106,7 +109,12 @@ def create_app(db_path=None, model=None):
         except FileNotFoundError:
             raise SamError(503, "Qwen3-TTS n’est pas installé.")
         except Exception as exc:
-            raise SamError(503, "Qwen3-TTS n’a pas pu lire ce texte.") from exc
+            logger.exception("Échec de la synthèse Qwen3-TTS")
+            detail = str(exc).strip()[:300]
+            message = "Qwen3-TTS n’a pas pu lire ce texte."
+            if detail:
+                message += " " + detail
+            raise SamError(503, message) from exc
         return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/memories")
