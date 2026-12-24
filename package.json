@@ -11,6 +11,6 @@
     "start": "python -m uvicorn backend.app:app --host 127.0.0.1 --port 3000",
     "start:legacy": "node src/server.js",
     "test": "python -m pytest backend/tests && npm --prefix frontend test",
-    "test:legacy": "node --test"
+    "test:legacy": "node --test test/*.test.js"
   }
 }

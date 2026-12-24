@@ -13,7 +13,7 @@
 
 Les éléments demandés sont présents : `backend/` fournit FastAPI, `frontend/` utilise React et TypeScript, les styles sont en SCSS avec `@use`, et les répertoires `src/` et `public/` du prototype Node sont conservés. Le stockage de l’application reste SQLite. `backend/store.py` crée une sauvegarde avant migration d’un ancien schéma; `scripts/check_migration.py` valide une copie.
 
-Vérifications actuelles : 25 tests backend réussis, 1 test Ollama réel ignoré; 10 tests frontend réussis; compilation frontend réussie. Les seules alertes sont une dépréciation Starlette/AnyIO et un message de canvas non implémenté par jsdom pendant les tests d’interface.
+Vérifications actuelles : 25 tests backend réussis, 1 test Ollama réel ignoré; 10 tests frontend réussis; 16 tests du prototype Node réussis; compilation frontend réussie. Le script `test:legacy` cible maintenant uniquement `test/*.test.js`, afin que Node ne tente pas de charger les tests TypeScript réservés à Vitest. Les seules alertes restantes sont une dépréciation Starlette/AnyIO et un message de canvas non implémenté par jsdom pendant les tests d’interface.
 
 **Conclusion :** P2 correspond à l’architecture demandée dans les fichiers suivis. La sauvegarde et la restauration des données de l’utilisateur restent des opérations à faire sur sa base réelle au moment d’une migration.
 
