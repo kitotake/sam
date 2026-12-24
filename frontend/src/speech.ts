@@ -1,5 +1,5 @@
 // Découpe une réponse en morceaux courts : lecture plus tôt, et pas de limite de longueur.
-export function splitText(text: string, max = 400): string[] {
+export function splitText(text: string, max = 120): string[] {
   const sentences = text.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]*\s*|[.!?…]+\s*/g) || [];
   const parts: string[] = [];
   let current = '';
