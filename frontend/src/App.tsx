@@ -7,6 +7,7 @@ import { Search } from './Search';
 import { SettingsView } from './SettingsView';
 import { Sidebar } from './Sidebar';
 import { useVoice } from './useVoice';
+import { useConversation } from './useConversation';
 import type { Chat, Memory, Status, View } from './types';
 
 export function App() {
@@ -33,6 +34,7 @@ export function App() {
   const voice = useVoice(notify);
   const current = chats.find(c => c.id === active);
   const busy = chats.some(c => c.pending);
+  const conversation = useConversation(voice, { send: text => void send(text), busy: !!current?.pending, visible: view === 'chat', notify });
 
   const reloadMemories = useCallback(async () => { setMemories(await api<Memory[]>('memories')); }, []);
   const refreshStatus = useCallback(async () => {
@@ -89,7 +91,7 @@ export function App() {
       if (result.saved && chat.pinned) {
         try { await api('conversations/' + id, 'PUT', { pinned: true }); } catch (e) { notify((e as Error).message); }
       }
-      if (voice.prefs.auto && activeRef.current === id) voice.speak(result.reply);
+      if ((voice.prefs.auto || conversation.talkingRef.current) && activeRef.current === id) voice.speak(result.reply);
     } catch (e) {
       setChats(old => old.map(c => c.id === id ? { ...c, messages: chat.messages, pending: false } : c)
         .filter(c => c.id !== id || c.messages.length > 0));
@@ -134,7 +136,8 @@ export function App() {
           <div className={'status' + (status?.ready && status.mode !== 'demo' ? ' ready' : '')}><span className="status-dot" />{status?.label || 'Hors ligne'}</div></div>
       </header>
       {view === 'chat' && <ChatView chat={current} draft={draft} setDraft={setDraft} send={text => void send(text)} remember={remember}
-        speak={voice.speak} stop={voice.stop} speaking={voice.speaking} dictate={voice.dictate} listening={voice.listening} getLevel={voice.getLevel} />}
+        speak={voice.speak} stop={voice.stop} speaking={voice.speaking} dictate={voice.dictate} listening={voice.listening} getLevel={voice.getLevel}
+        talking={conversation.talking} toggleTalk={conversation.toggle} />}
       {view === 'pinned' && <section className="view content-view"><div className="content-inner">
         <div className="eyebrow"><span /> ESPACE PERSONNEL</div><h1>Conversations épinglées</h1>
         {current && <button className="secondary" onClick={() => void pin(current)}>{current.pinned ? 'Désépingler' : 'Épingler'} la conversation actuelle</button>}
@@ -145,7 +148,7 @@ export function App() {
       </div></section>}
       {view === 'memories' && <MemoryView key={memoryVersion} memories={memories} initial={initialMemory}
         reload={reloadMemories} notify={notify} />}
-      {view === 'settings' && <SettingsView voice={voice} status={status} refreshStatus={refreshStatus}
+      {view === 'settings' && <SettingsView wake={conversation.wake} setWake={conversation.setWake} voice={voice} status={status} refreshStatus={refreshStatus}
         history={history} setHistory={setHistory} clearHistory={clearHistory} refreshData={refreshData} notify={notify} busy={busy} />}
     </main>
     {search && <Search chats={chats} memories={memories} close={() => setSearch(false)} openChat={openChat}

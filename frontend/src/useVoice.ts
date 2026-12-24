@@ -116,13 +116,13 @@ export function useVoice(notify: (message: string) => void) {
       stop();
     }
   }
-  function dictate(onText: (text: string) => void) {
+  function dictate(onText: (text: string) => void, onError?: () => void) {
     if (recognition.current) { stopListening(); return; }
     const Constructor = (window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition;
-    if (!Constructor) { notify('La dictée est indisponible dans ce navigateur.'); return; }
+    if (!Constructor) { notify('La dictée est indisponible dans ce navigateur.'); onError?.(); return; }
     const session = new Constructor();
     if (!prefs.online) {
-      if (!('processLocally' in session)) { notify('Autorisez le service vocal du navigateur dans les réglages pour utiliser la dictée.'); return; }
+      if (!('processLocally' in session)) { notify('Autorisez le service vocal du navigateur dans les réglages pour utiliser la dictée.'); onError?.(); return; }
       session.processLocally = true;
     }
     stop(); session.lang = 'fr-FR'; session.continuous = false; session.interimResults = false;
@@ -134,10 +134,14 @@ export function useVoice(notify: (message: string) => void) {
     };
     session.onend = () => { if (recognition.current === session) { recognition.current = null; setListening(false); } };
     session.onerror = event => {
-      if (recognition.current === session) { recognition.current = null; setListening(false); notify('Dictée indisponible : ' + event.error); }
+      if (recognition.current !== session) return;
+      recognition.current = null; setListening(false);
+      // En conversation, un silence n'est pas une erreur : on réécoutera.
+      if (onError && event.error === 'no-speech') return;
+      notify('Dictée indisponible : ' + event.error); onError?.();
     };
     recognition.current = session; setListening(true);
-    try { session.start(); } catch { stopListening(); notify('Impossible de démarrer la dictée.'); }
+    try { session.start(); } catch { stopListening(); notify('Impossible de démarrer la dictée.'); onError?.(); }
   }
   return { prefs, setPrefs, listening, speaking, speak, stop, dictate, stopListening, getLevel };
 }

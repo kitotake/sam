@@ -8,6 +8,7 @@ interface Props {
   speak: (text: string) => void; stop: () => void; speaking: boolean;
   dictate: (callback: (text: string) => void) => void; listening: boolean;
   getLevel?: () => number;
+  talking?: boolean; toggleTalk?: () => void;
 }
 export function ChatView(p: Props) {
   const { draft, setDraft } = p;
@@ -51,7 +52,9 @@ export function ChatView(p: Props) {
       <textarea aria-label="Votre message" rows={1} maxLength={6000} placeholder="Écrivez un message à SAM…"
         value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={key} />
       <button type="button" className="voice-control" aria-label={p.listening ? 'Arrêter la dictée' : 'Commencer la dictée'}
-        aria-pressed={p.listening} onClick={() => p.dictate(text => setDraft(d => (d.trimEnd() + (d.trim() ? ' ' : '') + text).slice(0, 6000)))}><Icon name="mic" /></button>
+        aria-pressed={p.listening && !p.talking} disabled={p.talking} onClick={() => p.dictate(text => setDraft(d => (d.trimEnd() + (d.trim() ? ' ' : '') + text).slice(0, 6000)))}><Icon name="mic" /></button>
+      <button type="button" className="voice-control" aria-label={p.talking ? 'Arrêter la conversation vocale' : 'Démarrer la conversation vocale'}
+        title="Conversation vocale" aria-pressed={!!p.talking} onClick={p.toggleTalk}><Icon name="wave" /></button>
       {p.speaking && <button className="voice-control" type="button" aria-label="Arrêter la lecture" onClick={p.stop}>■</button>}
       <button className="send" type="submit" aria-label="Envoyer le message" disabled={p.chat?.pending}><Icon name="send" /></button>
     </form><div className="composer-note">Entrée pour envoyer <span>·</span> Maj + Entrée pour une nouvelle ligne <span>·</span> SAM est une IA</div></div>

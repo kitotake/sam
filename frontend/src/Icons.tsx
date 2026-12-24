@@ -8,6 +8,7 @@ const paths: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   send: 'm4 11 16-7-7 16-2.5-6.5L4 11Zm6.5 2.5L20 4',
   pin: 'm9 3 9 9-4 1-3 4-2-2-5 5 5-5-3-3 4-3 1-4Z',
+  wave: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',
   mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0V5ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M8 22h8',
 };
 export function Icon({ name }: { name: string }) {

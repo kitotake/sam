@@ -5,6 +5,7 @@ import type { Snapshot, Status } from './types';
 import type { useVoice } from './useVoice';
 
 interface Props {
+  wake: boolean; setWake: (on: boolean) => void;
   voice: ReturnType<typeof useVoice>; status: Status | null; refreshStatus: () => Promise<void>;
   history: boolean; setHistory: (value: boolean) => void; clearHistory: () => Promise<void>;
   refreshData: () => Promise<void>; notify: (message: string) => void; busy: boolean;
@@ -67,6 +68,7 @@ export function SettingsView(p: Props) {
       <input id="rate" type="range" min="0.7" max="1.5" step="0.1" value={prefs.rate} onChange={e => setPrefs({ ...prefs, rate: +e.target.value })} />
       <label><input type="checkbox" checked={prefs.auto} onChange={e => setPrefs({ ...prefs, auto: e.target.checked })} /> Lire automatiquement les réponses</label>
       <label><input type="checkbox" checked={prefs.online} onChange={e => setPrefs({ ...prefs, online: e.target.checked })} /> Autoriser le service vocal du navigateur</label>
+      <label><input type="checkbox" checked={p.wake} onChange={e => p.setWake(e.target.checked)} /> Activer « Hey SAM » (le micro écoute tant que la page Conversations est ouverte)</label>
       <p>La lecture est générée localement par Qwen3-TTS. La dictée démarre au clic sur le micro et peut utiliser un service vocal du navigateur.</p>
       <button className="secondary" onClick={() => p.voice.speak('Bonjour, je suis SAM. Voici un exemple de ma voix.')}>Écouter un exemple</button>{' '}
       <button className="secondary" onClick={p.voice.stop}>Arrêter la lecture</button>
