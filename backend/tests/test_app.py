@@ -8,7 +8,7 @@ from backend.app import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    with TestClient(create_app(tmp_path / "sam.sqlite")) as client:
+    with TestClient(create_app(tmp_path / "sam.sqlite"), base_url="http://127.0.0.1") as client:
         client.app.state.model.mode = "demo"
         yield client
 
@@ -42,7 +42,7 @@ def test_memory_crud_and_conflict(client):
 
 
 def test_websocket_and_invalid_conversation(client):
-    with client.websocket_connect("/api/chat/ws") as socket:
+    with client.websocket_connect("ws://127.0.0.1/api/chat/ws") as socket:
         socket.send_json({"messages": [{"role": "user", "content": "Bonjour"}]})
         assert socket.receive_json()["type"] == "reply"
         socket.send_json({"messages": []})
@@ -54,7 +54,7 @@ def test_transfer_round_trip(client, tmp_path):
     client.post("/api/memories", json={"content": "Je préfère le français", "topic": "langue"})
     client.post("/api/chat", json={"messages": [{"role": "user", "content": "Salut"}]})
     snapshot = client.get("/api/transfer").json()
-    with TestClient(create_app(tmp_path / "other.sqlite")) as other:
+    with TestClient(create_app(tmp_path / "other.sqlite"), base_url="http://127.0.0.1") as other:
         for _ in range(2):
             memory = other.post("/api/transfer/memory", json={"item": snapshot["memories"][0]})
             assert memory.json()["result"] in ("added", "unchanged")

@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from .errors import SamError
 from .model import OllamaModel
 from .personality import ROOT, build_messages
+from .security import LocalOnly
 from .store import Store, valid_id
 
 
@@ -43,6 +44,7 @@ def create_app(db_path=None, model=None):
             store.close()
 
     app = FastAPI(title="SAM", lifespan=lifespan)
+    app.add_middleware(LocalOnly)
 
     @app.exception_handler(SamError)
     async def sam_error(request, exc):
