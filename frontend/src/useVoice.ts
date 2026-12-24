@@ -22,8 +22,8 @@ export function useVoice(notify: (message: string) => void) {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const recognition = useRef<Recognition | null>(null);
-  const player = useRef<HTMLAudioElement | null>(null);
-  const audioUrl = useRef<string | null>(null);
+  const audioContext = useRef<AudioContext | null>(null);
+  const audioSource = useRef<AudioBufferSourceNode | null>(null);
   const speechRequest = useRef<AbortController | null>(null);
   useEffect(() => { try { localStorage.setItem('sam-voice', JSON.stringify(prefs)); } catch { /* stockage indisponible */ } }, [prefs]);
   const stopListening = useCallback(() => {
@@ -32,8 +32,15 @@ export function useVoice(notify: (message: string) => void) {
   }, []);
   const stop = useCallback(() => {
     speechRequest.current?.abort(); speechRequest.current = null;
-    if (player.current) { player.current.pause(); player.current.src = ''; player.current = null; }
-    if (audioUrl.current) { URL.revokeObjectURL(audioUrl.current); audioUrl.current = null; }
+    if (audioSource.current) {
+      audioSource.current.onended = null;
+      try { audioSource.current.stop(); } catch { /* source déjà arrêté */ }
+      audioSource.current.disconnect(); audioSource.current = null;
+    }
+    if (audioContext.current) {
+      const context = audioContext.current; audioContext.current = null;
+      void context.close().catch(() => undefined);
+    }
     setSpeaking(false);
   }, []);
   useEffect(() => () => { recognition.current?.abort(); }, []);
@@ -41,6 +48,9 @@ export function useVoice(notify: (message: string) => void) {
     stopListening(); stop();
     const controller = new AbortController(); speechRequest.current = controller;
     setSpeaking(true);
+    // Déverrouiller la sortie audio pendant le clic, avant l'attente de Qwen3-TTS.
+    const context = new AudioContext(); audioContext.current = context;
+    const ready = context.resume();
     try {
       const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, voice: prefs.voice }), signal: controller.signal });
@@ -48,12 +58,14 @@ export function useVoice(notify: (message: string) => void) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.error || 'Qwen3-TTS est indisponible.');
       }
-      const url = URL.createObjectURL(await response.blob());
-      if (speechRequest.current !== controller) { URL.revokeObjectURL(url); return; }
-      audioUrl.current = url;
-      const current = new Audio(url); player.current = current; current.playbackRate = prefs.rate;
-      current.onended = current.onerror = () => { if (player.current === current) stop(); };
-      await current.play();
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      if (speechRequest.current !== controller || audioContext.current !== context) return;
+      await ready;
+      if (speechRequest.current !== controller || audioContext.current !== context) return;
+      const source = context.createBufferSource(); audioSource.current = source;
+      source.buffer = buffer; source.playbackRate.value = prefs.rate; source.connect(context.destination);
+      source.onended = () => { if (audioSource.current === source) stop(); };
+      source.start();
     } catch (error) {
       if (!controller.signal.aborted) notify((error as Error).message || 'Lecture impossible.');
       if (speechRequest.current === controller) stop();
