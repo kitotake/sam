@@ -35,6 +35,8 @@ Qwen3-TTS produit la lecture locale via `backend/voice.py` et `backend/qwen_tts_
 
 Les tests vérifient le découpage du texte, l’analyse du mot d’activation et le flux simulé de conversation. Ils ne valident pas l’accès au microphone, la sortie audio réelle, les permissions Windows ni le support de `SpeechRecognition` dans WebView2/Tauri.
 
+Lors du diagnostic du silence, l’API `/api/speech` a renvoyé un WAV valide de 24 kHz mono en 14 à 15 secondes. Le signal mesuré avait un pic de 0,231 et un niveau RMS de 0,0341. Le chemin frontend applique maintenant un gain de sortie de 2 et le bouton d’exemple affiche « Génération ou lecture en cours… » pendant l’attente, empêchant les clics répétés. Cela confirme la génération et améliore le niveau; l’audibilité sur les haut-parleurs doit encore être confirmée sur l’appareil.
+
 **Conclusion :** P5 est partielle. Avant de la déclarer terminée, vérifier sur Windows et Chrome : permission micro, détection de « Hey SAM », réponse parlée, arrêt, et comportement hors ligne. Si WebView2 ne fournit pas la reconnaissance locale, il faudra choisir un moteur compatible ou documenter le service en ligne autorisé.
 
 ## État Ollama lors de l’audit

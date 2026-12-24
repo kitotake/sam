@@ -82,7 +82,10 @@ export function useVoice(notify: (message: string) => void) {
       // Déverrouiller la sortie audio pendant le clic, avant l'attente de Qwen3-TTS.
       const context = new AudioContext(); audioContext.current = context;
       const ready = context.resume();
-      const node = context.createAnalyser(); node.fftSize = 256; node.connect(context.destination);
+      const gain = context.createGain();
+      gain.gain.value = 2;
+      const node = context.createAnalyser(); node.fftSize = 256;
+      gain.connect(node); node.connect(context.destination);
       const load = async (part: string) => {
         const response = await fetch('/api/speech', { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: part, voice: prefs.voice }), signal: controller.signal });
@@ -99,7 +102,7 @@ export function useVoice(notify: (message: string) => void) {
         if (!current()) return;
         if (context.state !== 'running') throw new Error('Le navigateur a bloqué la sortie audio. Clique de nouveau sur Écouter.');
         const source = context.createBufferSource(); audioSource.current = source;
-        source.buffer = buffer; source.playbackRate.value = prefs.rate; source.connect(node);
+        source.buffer = buffer; source.playbackRate.value = prefs.rate; source.connect(gain);
         const ended = new Promise<void>(resolve => { source.onended = () => resolve(); });
         analyser.current = node; source.start(); started++;
         // Préparer la suite pendant la lecture du morceau en cours.
