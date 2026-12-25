@@ -58,6 +58,7 @@ export function SettingsView(p: Props) {
     <div className="panel settings-panel"><h2>Voix</h2>
       <label htmlFor="voice">Voix de lecture</label>
       <select id="voice" value={prefs.voice} onChange={e => setPrefs({ ...prefs, voice: e.target.value })}>
+        <option value="piper">Piper · rapide, sur le processeur</option>
         <option value="Serena">Serena · chaleureuse et douce</option>
         <option value="Vivian">Vivian · claire et vive</option>
         <option value="Ryan">Ryan · masculine, dynamique</option>
@@ -67,9 +68,9 @@ export function SettingsView(p: Props) {
       <label htmlFor="rate">Vitesse {prefs.rate}×</label>
       <input id="rate" type="range" min="0.7" max="1.5" step="0.1" value={prefs.rate} onChange={e => setPrefs({ ...prefs, rate: +e.target.value })} />
       <label><input type="checkbox" checked={prefs.auto} onChange={e => setPrefs({ ...prefs, auto: e.target.checked })} /> Lire automatiquement les réponses</label>
-      <label><input type="checkbox" checked={prefs.online} onChange={e => setPrefs({ ...prefs, online: e.target.checked })} /> Autoriser le service vocal du navigateur</label>
+      <label><input type="checkbox" checked={prefs.online} onChange={e => setPrefs({ ...prefs, online: e.target.checked })} /> Autoriser le service vocal du navigateur (utile seulement sans Whisper)</label>
       <label><input type="checkbox" checked={p.wake} onChange={e => p.setWake(e.target.checked)} /> Activer « Hey SAM » (le micro écoute tant que la page Conversations est ouverte)</label>
-      <p>La lecture utilise Qwen3-TTS local. Le bouton micro dicte une phrase; le bouton avec l’onde démarre une conversation mains libres. « Hey SAM » reste désactivé tant que tu ne coches pas l’option ci-dessus. La reconnaissance est locale si le navigateur la prend en charge; sinon, l’option de service vocal du navigateur permet la reconnaissance en ligne.</p>
+      <p>La lecture utilise Piper ou Qwen3-TTS, en local, selon la voix choisie. Le bouton micro dicte une phrase; le bouton avec l’onde démarre une conversation mains libres. « Hey SAM » reste désactivé tant que tu ne coches pas l’option ci-dessus. Si Whisper est installé, la transcription se fait sur ce PC. Sinon, SAM utilise la reconnaissance du navigateur, locale ou en ligne selon l’option ci-dessus.</p>
       <button className="secondary" disabled={p.voice.speaking} aria-busy={p.voice.speaking}
         onClick={() => p.voice.speak('Bonjour, je suis SAM. Voici un exemple de ma voix.')}>{p.voice.speaking ? 'Génération ou lecture en cours…' : 'Écouter un exemple'}</button>{' '}
       <button className="secondary" onClick={p.voice.stop}>Arrêter la lecture</button>

@@ -18,6 +18,8 @@ from .personality import ROOT, build_messages
 from .security import LocalOnly
 from .store import Store, valid_id
 from .voice import SpeechService, VOICES
+from .piper_voice import PiperService
+from .whisper_stt import WhisperService
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +48,8 @@ def create_app(db_path=None, model=None):
         app.state.store = store
         app.state.model = model or OllamaModel()
         app.state.speech = SpeechService()
+        app.state.piper = PiperService()
+        app.state.whisper = WhisperService()
         try:
             yield
         finally:
@@ -89,12 +93,39 @@ def create_app(db_path=None, model=None):
     async def speech_status(request: Request):
         return {"installed": request.app.state.speech.installed, "voices": sorted(VOICES)}
 
+    @app.get("/api/transcribe/status")
+    async def transcribe_status(request: Request):
+        return {"installed": request.app.state.whisper.installed}
+
+    @app.post("/api/transcribe")
+    async def transcribe(request: Request):
+        if not request.headers.get("content-type", "").startswith("audio/"):
+            raise SamError(415, "Format audio attendu.")
+        audio = bytearray()
+        async for chunk in request.stream():
+            audio.extend(chunk)
+            if len(audio) > 5_000_000:
+                raise SamError(413, "Enregistrement trop long.")
+        try:
+            text = await asyncio.to_thread(request.app.state.whisper.transcribe, bytes(audio))
+        except Exception as exc:
+            logger.exception("Échec de la transcription")
+            raise SamError(503, "Whisper n’a pas pu transcrire. " + str(exc)[:300]) from exc
+        return {"text": text}
+
     @app.post("/api/speech")
     async def speak(request: Request, body: dict = Body(...)):
         text = body.get("text")
         voice = body.get("voice", "Serena")
         if not isinstance(text, str) or not text.strip() or len(text) > 4000:
             raise SamError(400, "Texte de lecture invalide.")
+        if voice == "piper":
+            try:
+                audio = await asyncio.to_thread(request.app.state.piper.synthesize, text.strip())
+            except Exception as exc:
+                logger.exception("Échec de la synthèse Piper")
+                raise SamError(503, "Piper n’a pas pu lire ce texte. " + str(exc)[:300]) from exc
+            return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
         if voice not in VOICES:
             raise SamError(400, "Voix de lecture invalide.")
         try:

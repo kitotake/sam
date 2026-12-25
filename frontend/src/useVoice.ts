@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { splitText } from './speech';
+import { recordPhrase } from './recorder';
 
 interface RecognitionEvent { resultIndex: number; results: ArrayLike<{ isFinal: boolean; [index: number]: { transcript: string } }> }
 interface Recognition {
@@ -16,7 +17,7 @@ export function useVoice(notify: (message: string) => void) {
   const [prefs, setPrefs] = useState<Preferences>(() => {
     const defaults = { voice: 'Serena', rate: 1, pitch: 1, auto: false, online: false };
     try { const saved = JSON.parse(localStorage.getItem('sam-voice') || '{}');
-      const voices = ['Serena', 'Vivian', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee'];
+      const voices = ['Serena', 'Vivian', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee', 'piper'];
       return { ...defaults, ...saved, voice: voices.includes(saved.voice) ? saved.voice : defaults.voice }; }
     catch { return defaults; }
   });
@@ -28,7 +29,14 @@ export function useVoice(notify: (message: string) => void) {
   const speechRequest = useRef<AbortController | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
   useEffect(() => { try { localStorage.setItem('sam-voice', JSON.stringify(prefs)); } catch { /* stockage indisponible */ } }, [prefs]);
+  const capture = useRef<AbortController | null>(null);
+  const whisper = useRef(false);
+  useEffect(() => {
+    void Promise.resolve(fetch('/api/transcribe/status')).then(r => r.json())
+      .then(data => { whisper.current = data?.installed === true; }).catch(() => undefined);
+  }, []);
   const stopListening = useCallback(() => {
+    capture.current?.abort(); capture.current = null;
     const active = recognition.current; recognition.current = null;
     active?.abort(); setListening(false);
   }, []);
@@ -47,7 +55,7 @@ export function useVoice(notify: (message: string) => void) {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setSpeaking(false);
   }, []);
-  useEffect(() => () => { recognition.current?.abort(); stop(); }, [stop]);
+  useEffect(() => () => { capture.current?.abort(); recognition.current?.abort(); stop(); }, [stop]);
   // Volume de la voix de SAM, de 0 à 1 ; -1 quand il n'est pas mesurable.
   const getLevel = useCallback(() => {
     const node = analyser.current;
@@ -91,7 +99,7 @@ export function useVoice(notify: (message: string) => void) {
           body: JSON.stringify({ text: part, voice: prefs.voice }), signal: controller.signal });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
-          throw new Error(data.error || 'Qwen3-TTS est indisponible.');
+          throw new Error(data.error || 'La voix locale est indisponible.');
         }
         return context.decodeAudioData(await response.arrayBuffer());
       };
@@ -114,12 +122,32 @@ export function useVoice(notify: (message: string) => void) {
       stop();
     } catch (error) {
       if (!current()) return;
-      if (!started && browserSpeak(parts, controller)) { notify('Qwen3-TTS indisponible : voix du navigateur utilisée.'); return; }
+      if (!started && browserSpeak(parts, controller)) { notify((error as Error).message + ' Voix du navigateur utilisée.'); return; }
       notify((error as Error).message || 'Lecture impossible.');
       stop();
     }
   }
+  async function dictateLocal(onText: (text: string) => void, onError?: () => void) {
+    const controller = new AbortController(); capture.current = controller; setListening(true);
+    try {
+      const audio = await recordPhrase(controller.signal);
+      if (!audio) return;
+      const response = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': audio.type || 'audio/webm' }, body: audio, signal: controller.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      if (capture.current === controller && data.text) onText(data.text);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      notify('Micro ou transcription indisponible : ' + (error as Error).message); onError?.();
+    } finally {
+      if (capture.current === controller) { capture.current = null; setListening(false); }
+    }
+  }
   function dictate(onText: (text: string) => void, onError?: () => void) {
+    if (whisper.current) {
+      if (capture.current) { stopListening(); return; }
+      stop(); void dictateLocal(onText, onError); return;
+    }
     if (recognition.current) { stopListening(); return; }
     const Constructor = (window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition;
     if (!Constructor) { notify('La dictée est indisponible dans ce navigateur.'); onError?.(); return; }
