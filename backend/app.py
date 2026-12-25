@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from .errors import SamError
+from .actions import Actions, SKILLS
 from . import project_commands, source_search
 from .model import OllamaModel
 from .personality import ROOT, build_messages
@@ -45,7 +46,10 @@ def validate_history(value):
 def create_app(db_path=None, model=None):
     @asynccontextmanager
     async def lifespan(app):
-        store = Store(db_path or os.getenv("SAM_DB", str(ROOT / "data/sam.sqlite")))
+        database = db_path or os.getenv("SAM_DB", str(ROOT / "data/sam.sqlite"))
+        store = Store(database)
+        actions_path = ":memory:" if str(database) == ":memory:" else Path(database).with_name("actions.sqlite")
+        app.state.actions = Actions(actions_path)
         app.state.store = store
         app.state.model = model or OllamaModel()
         app.state.speech = SpeechService()
@@ -54,6 +58,7 @@ def create_app(db_path=None, model=None):
         try:
             yield
         finally:
+            app.state.actions.close()
             app.state.speech.close()
             store.close()
 
@@ -79,6 +84,14 @@ def create_app(db_path=None, model=None):
         if not valid_id(key):
             raise SamError(400, "Conversation invalide.")
         text = history[-1]["content"]
+        command = app.state.actions.handle(text)
+        if command is not None:
+            db = app.state.store
+            saved = db.history_enabled()
+            if saved:
+                db.save_exchange(key, text, command["reply"])
+            return {"reply": command["reply"], "saved": saved,
+                    **({"action": command["action"]} if "action" in command else {})}
         if text.startswith("/"):
             reply = await project_commands.run(app.state.model, text, token)
             return {"reply": reply[:19000], "saved": False}
@@ -219,6 +232,28 @@ def create_app(db_path=None, model=None):
             raise SamError(400, "Réglage invalide.")
         store(request).set_history(body["enabled"])
         return {"ok": True}
+
+    @app.get("/api/skills")
+    async def skills():
+        return {"skills": app.state.actions.skills(), "history": app.state.actions.history()}
+
+    @app.put("/api/skills/{key}")
+    async def set_skill(key: str, body: dict = Body(...)):
+        if key not in SKILLS or not isinstance(body.get("enabled"), bool):
+            raise SamError(400, "Réglage invalide.")
+        app.state.actions.set_skill(key, body["enabled"])
+        return {"ok": True}
+
+    @app.post("/api/actions/{key}")
+    async def confirm_action(key: str, body: dict = Body(...)):
+        reply = app.state.actions.confirm(key, body.get("accept") is True)
+        if reply is None:
+            raise SamError(404, "Cette demande a expiré. Reformulez-la.")
+        return {"reply": reply}
+
+    @app.post("/api/reminders/due")
+    async def due_reminders():
+        return {"reminders": app.state.actions.take_due()}
 
     @app.get("/api/sources/folder")
     async def source_folder(request: Request):

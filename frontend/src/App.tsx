@@ -27,12 +27,29 @@ export function App() {
   const [memoryVersion, setMemoryVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const [demo, setDemo] = useState(false);
+  const [action, setAction] = useState<{ id: string; label: string } | null>(null);
+  const [reminder, setReminder] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notify = useCallback((message: string) => {
     setNotice(message);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setNotice(''), 4500);
   }, []);
+  useEffect(() => {
+    const check = () => void api<{ reminders?: { text: string }[] }>('reminders/due', 'POST', {})
+      .then(data => { if (data?.reminders?.length) setReminder(old => [old, ...data.reminders!.map(r => r.text)].filter(Boolean).join(' · ')); })
+      .catch(() => undefined);
+    check();
+    const interval = setInterval(check, 20000);
+    return () => clearInterval(interval);
+  }, []);
+  async function answer(accept: boolean) {
+    const item = action;
+    setAction(null);
+    if (!item) return;
+    try { notify((await api<{ reply: string }>('actions/' + item.id, 'POST', { accept })).reply); }
+    catch (e) { notify((e as Error).message); }
+  }
   const voice = useVoice(notify);
   const current = chats.find(c => c.id === active);
   const busy = chats.some(c => c.pending);
@@ -86,11 +103,12 @@ export function App() {
     setActive(id);
     setChats(old => [pending, ...old.filter(c => c.id !== id)]);
     try {
-      const result = await api<{ reply: string; saved: boolean }>('chat', 'POST', {
+      const result = await api<{ reply: string; saved: boolean; action?: { id: string; label: string } }>('chat', 'POST', {
         conversationId: id, messages: messages.slice(-20).map(m => ({ ...m, content: m.role === 'assistant' ? m.content.slice(-20000) : m.content }))
       });
       setChats(old => old.map(c => c.id === id ? { ...c, saved: result.saved || c.saved, pending: false,
         messages: [...messages, { role: 'assistant', content: result.reply }] } : c));
+      setAction(result.action || null);
       if (result.saved && chat.pinned) {
         try { await api('conversations/' + id, 'PUT', { pinned: true }); } catch (e) { notify((e as Error).message); }
       }
@@ -156,6 +174,12 @@ export function App() {
     </main>
     {search && <Search chats={chats} memories={memories} close={() => setSearch(false)} openChat={openChat}
       openMemory={() => navigate('memories')} />}
+    {action && <div className="action-bar" role="alertdialog" aria-label="Confirmation d’action">
+      <span>SAM attend votre accord : {action.label}</span>
+      <button type="button" onClick={() => void answer(true)}>Confirmer</button>
+      <button type="button" onClick={() => void answer(false)}>Annuler</button>
+    </div>}
+    {reminder && <div className="action-bar reminder" role="alert"><span>Rappel : {reminder}</span><button type="button" onClick={() => setReminder('')}>Vu</button></div>}
     {demo && <Demo close={() => setDemo(false)} />}
     {notice && <div className="notice" role="status">{notice}</div>}
   </div>;

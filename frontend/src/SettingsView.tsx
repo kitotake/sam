@@ -1,3 +1,4 @@
+import { Skills } from './Skills';
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { importSnapshot } from './transfer';
@@ -87,5 +88,6 @@ export function SettingsView(p: Props) {
         onClick={() => p.voice.speak('Bonjour, je suis SAM. Voici un exemple de ma voix.')}>{p.voice.speaking ? 'Génération ou lecture en cours…' : 'Écouter un exemple'}</button>{' '}
       <button className="secondary" onClick={p.voice.stop}>Arrêter la lecture</button>
     </div>
+    <Skills notify={p.notify} />
   </div></section>;
 }
