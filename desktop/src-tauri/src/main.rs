@@ -8,7 +8,9 @@ use std::process::{Child, Command};
 use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::Duration;
+use tauri::menu::{Menu, MenuItem, Submenu};
 use tauri::{Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_dialog::DialogExt;
 
 const ADDRESS: &str = "127.0.0.1:3000";
 
@@ -30,6 +32,24 @@ fn probe() -> Option<bool> {
 fn project_root() -> PathBuf {
     std::env::var_os("SAM_HOME").map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+}
+
+/// Seul le menu natif écrit le dossier consultable par la recherche.
+fn set_source_folder(app: &tauri::AppHandle, choose: bool) {
+    let target = project_root().join("data/source-folder.txt");
+    if !choose {
+        let _ = std::fs::remove_file(target);
+        return;
+    }
+    app.dialog().file().set_title("Dossier que SAM peut lire").pick_folder(move |selected| {
+        let Some(folder) = selected.and_then(|path| path.into_path().ok()) else { return };
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Err(error) = std::fs::write(&target, folder.to_string_lossy().as_bytes()) {
+            eprintln!("Dossier non enregistré : {error}");
+        }
+    });
 }
 
 fn start_backend() -> Result<Option<Child>, String> {
@@ -68,9 +88,24 @@ fn start_backend() -> Result<Option<Child>, String> {
 
 fn main() {
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            app.manage(Backend(Mutex::new(start_backend()?)));
-            let url = format!("http://{ADDRESS}").parse()?;
+            let backend = if cfg!(debug_assertions) { None } else { start_backend()? };
+            app.manage(Backend(Mutex::new(backend)));
+            let choose = MenuItem::with_id(app, "choose-folder", "Choisir un dossier…", true, None::<&str>)?;
+            let forget = MenuItem::with_id(app, "forget-folder", "Retirer l’accès", true, None::<&str>)?;
+            let folder_menu = Submenu::with_items(app, "Dossier de notes", true, &[&choose, &forget])?;
+            app.set_menu(Menu::with_items(app, &[&folder_menu])?)?;
+            app.on_menu_event(|app, event| match event.id().as_ref() {
+                "choose-folder" => set_source_folder(app, true),
+                "forget-folder" => set_source_folder(app, false),
+                _ => {}
+            });
+            let url = if cfg!(debug_assertions) {
+                "http://127.0.0.1:5173".parse()?
+            } else {
+                format!("http://{ADDRESS}").parse()?
+            };
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 .title("SAM")
                 .inner_size(1200.0, 800.0)

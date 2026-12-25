@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from .errors import SamError
+from . import project_commands, source_search
 from .model import OllamaModel
 from .personality import ROOT, build_messages
 from .security import LocalOnly
@@ -70,19 +71,38 @@ def create_app(db_path=None, model=None):
     def store(request):
         return request.app.state.store
 
-    async def chat(body):
+    async def chat(body, token=""):
         if not isinstance(body, dict):
             raise SamError(400, "Conversation invalide.")
         history = validate_history(body.get("messages"))
         key = body.get("conversationId") or str(uuid4())
         if not valid_id(key):
             raise SamError(400, "Conversation invalide.")
+        text = history[-1]["content"]
+        if text.startswith("/"):
+            reply = await project_commands.run(app.state.model, text, token)
+            return {"reply": reply[:19000], "saved": False}
         db = app.state.store
-        messages = build_messages(history, db.relevant(history[-1]["content"]))
-        reply = await app.state.model.reply(messages)
+        searched_sources = bool(source_search.ASKS.search(text))
+        if searched_sources:
+            folder = source_search.selected_folder()
+            if folder is None:
+                reply = "Aucun dossier choisi. Utilise le menu natif « Dossier de notes » dans SAM."
+            else:
+                sources = await asyncio.to_thread(source_search.search, text, folder)
+                if not sources:
+                    reply = "Je n’ai rien trouvé à ce sujet dans le dossier choisi."
+                else:
+                    messages = build_messages(history, db.relevant(text), sources, True)
+                    reply = await app.state.model.reply(messages)
+                    citations = " · ".join(f"{item['path']}:{item['line']}" for item in sources)
+                    reply += "\n\nSources consultées : " + citations
+        else:
+            messages = build_messages(history, db.relevant(text))
+            reply = await app.state.model.reply(messages)
         saved = db.history_enabled()
         if saved:
-            db.save_exchange(key, history[-1]["content"], reply)
+            db.save_exchange(key, text, reply)
         return {"reply": reply, "saved": saved}
 
     @app.get("/api/status")
@@ -200,9 +220,14 @@ def create_app(db_path=None, model=None):
         store(request).set_history(body["enabled"])
         return {"ok": True}
 
+    @app.get("/api/sources/folder")
+    async def source_folder(request: Request):
+        folder = source_search.selected_folder()
+        return {"path": str(folder) if folder else None, "available": folder is not None}
+
     @app.post("/api/chat")
-    async def chat_http(body: dict = Body(...)):
-        return await chat(body)
+    async def chat_http(request: Request, body: dict = Body(...)):
+        return await chat(body, request.headers.get("x-sam-token", ""))
 
     @app.websocket("/api/chat/ws")
     async def chat_socket(socket: WebSocket):
@@ -211,7 +236,7 @@ def create_app(db_path=None, model=None):
             while True:
                 body = await socket.receive_json()
                 try:
-                    await socket.send_json({"type": "reply", **await chat(body)})
+                    await socket.send_json({"type": "reply", **await chat(body, "")})
                 except SamError as exc:
                     await socket.send_json({"type": "error", "status": exc.status, "error": str(exc)})
         except WebSocketDisconnect:

@@ -11,14 +11,15 @@ interface Recognition {
   start(): void; abort(): void;
 }
 type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-interface Preferences { voice: string; rate: number; pitch: number; auto: boolean; online: boolean }
+interface Preferences { voice: string; rate: number; pitch: number; volume: number; auto: boolean; online: boolean }
 
 export function useVoice(notify: (message: string) => void) {
   const [prefs, setPrefs] = useState<Preferences>(() => {
-    const defaults = { voice: 'Serena', rate: 1, pitch: 1, auto: false, online: false };
+    const defaults = { voice: 'Serena', rate: 1, pitch: 1, volume: 1, auto: false, online: false };
     try { const saved = JSON.parse(localStorage.getItem('sam-voice') || '{}');
       const voices = ['Serena', 'Vivian', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden', 'Ono_Anna', 'Sohee', 'piper'];
-      return { ...defaults, ...saved, voice: voices.includes(saved.voice) ? saved.voice : defaults.voice }; }
+      const volume = typeof saved.volume === 'number' && Number.isFinite(saved.volume) ? Math.min(1, Math.max(0, saved.volume)) : defaults.volume;
+      return { ...defaults, ...saved, volume, voice: voices.includes(saved.voice) ? saved.voice : defaults.voice }; }
     catch { return defaults; }
   });
   const [listening, setListening] = useState(false);
@@ -26,9 +27,11 @@ export function useVoice(notify: (message: string) => void) {
   const recognition = useRef<Recognition | null>(null);
   const audioContext = useRef<AudioContext | null>(null);
   const audioSource = useRef<AudioBufferSourceNode | null>(null);
+  const gainNode = useRef<GainNode | null>(null);
   const speechRequest = useRef<AbortController | null>(null);
   const analyser = useRef<AnalyserNode | null>(null);
   useEffect(() => { try { localStorage.setItem('sam-voice', JSON.stringify(prefs)); } catch { /* stockage indisponible */ } }, [prefs]);
+  useEffect(() => { if (gainNode.current) gainNode.current.gain.value = prefs.volume * 2; }, [prefs.volume]);
   const capture = useRef<AbortController | null>(null);
   const whisper = useRef(false);
   useEffect(() => {
@@ -47,6 +50,7 @@ export function useVoice(notify: (message: string) => void) {
       try { audioSource.current.stop(); } catch { /* source déjà arrêté */ }
       audioSource.current.disconnect(); audioSource.current = null;
     }
+    gainNode.current = null;
     analyser.current = null;
     if (audioContext.current) {
       const context = audioContext.current; audioContext.current = null;
@@ -72,7 +76,7 @@ export function useVoice(notify: (message: string) => void) {
     if (!synth || !voice) return false;
     parts.forEach((part, i) => {
       const utterance = new SpeechSynthesisUtterance(part);
-      utterance.voice = voice; utterance.lang = voice.lang; utterance.rate = prefs.rate;
+      utterance.voice = voice; utterance.lang = voice.lang; utterance.rate = prefs.rate; utterance.volume = prefs.volume;
       if (i === parts.length - 1) utterance.onend = utterance.onerror = () => { if (speechRequest.current === controller) stop(); };
       synth.speak(utterance);
     });
@@ -91,7 +95,8 @@ export function useVoice(notify: (message: string) => void) {
       const context = new AudioContext(); audioContext.current = context;
       const ready = context.resume();
       const gain = context.createGain();
-      gain.gain.value = 2;
+      gain.gain.value = prefs.volume * 2;
+      gainNode.current = gain;
       const node = context.createAnalyser(); node.fftSize = 256;
       gain.connect(node); node.connect(context.destination);
       const load = async (part: string) => {

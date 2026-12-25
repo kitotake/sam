@@ -119,6 +119,18 @@ class Store:
             self.db.execute("INSERT INTO settings VALUES ('history',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                             ("on" if enabled else "off",))
 
+    def setting(self, key):
+        row = self.db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set_setting(self, key, value):
+        with self.db:
+            if value is None:
+                self.db.execute("DELETE FROM settings WHERE key=?", (key,))
+            else:
+                self.db.execute("INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                                (key, value))
+
     def conversations(self):
         items = self.rows("SELECT id,title,pinned FROM conversations ORDER BY updated_at DESC, rowid DESC")
         for item in items:

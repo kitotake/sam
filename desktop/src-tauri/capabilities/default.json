@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions de base de la fenêtre SAM; le choix des dossiers reste dans le menu natif.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

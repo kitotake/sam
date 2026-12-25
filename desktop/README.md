@@ -12,10 +12,10 @@ La fenêtre démarre FastAPI si nécessaire, affiche l'interface React et arrêt
 
 ```powershell
 npm --prefix desktop ci
-npm --prefix desktop run dev
+npm run tauri dev
 ```
 
-`npm --prefix desktop run build` crée `desktop/src-tauri/target/release/sam-desktop.exe`.
+`npm run tauri build` crée `desktop/src-tauri/target/release/sam-desktop.exe`.
 Cet exécutable a besoin du dossier du projet : ce n'est pas un installateur autonome.
 Si le dossier a été déplacé, définir `SAM_HOME` avec son chemin.
 

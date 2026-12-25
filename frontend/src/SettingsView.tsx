@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from './api';
 import { importSnapshot } from './transfer';
 import type { Snapshot, Status } from './types';
@@ -10,10 +10,14 @@ interface Props {
   history: boolean; setHistory: (value: boolean) => void; clearHistory: () => Promise<void>;
   refreshData: () => Promise<void>; notify: (message: string) => void; busy: boolean;
 }
+interface SourceFolder { path: string | null; available: boolean }
+
 export function SettingsView(p: Props) {
   const [includeHistory, setIncludeHistory] = useState(false);
   const [working, setWorking] = useState(false);
+  const [sourceFolder, setSourceFolder] = useState<SourceFolder>({ path: null, available: false });
   const { prefs, setPrefs } = p.voice;
+  useEffect(() => { void api<SourceFolder>('sources/folder').then(setSourceFolder).catch(() => undefined); }, []);
   async function history(value: boolean) {
     try { await api('history', 'PUT', { enabled: value }); p.setHistory(value); p.notify('Réglage enregistré.'); }
     catch (e) { p.notify((e as Error).message); }
@@ -46,6 +50,12 @@ export function SettingsView(p: Props) {
     <div className="panel settings-panel"><h2>Moteur de conversation</h2>
       <p>{p.status ? p.status.label + ' · ' + p.status.model : 'Serveur indisponible'}</p>
       <button className="secondary" onClick={() => void p.refreshStatus()}>Actualiser l’état</button></div>
+    <div className="panel settings-panel"><h2>Fichiers locaux</h2>
+      <p>Pour autoriser un dossier, utilise le menu natif « Dossier de notes » dans la fenêtre SAM. La page et l’API ne peuvent pas définir le chemin.</p>
+      {sourceFolder.path ? <p className="source-folder-path"><strong>Dossier choisi :</strong> {sourceFolder.path}
+        {!sourceFolder.available && ' · Dossier indisponible, choisis-le à nouveau.'}</p> : <p>Aucun dossier choisi.</p>}
+      <button className="secondary" onClick={() => { void api<SourceFolder>('sources/folder').then(setSourceFolder).catch(() => undefined); }}>Actualiser</button>
+      <p>Quand tu demandes une recherche dans tes notes ou ton projet, SAM lit au plus trois petits passages et les envoie au modèle configuré. Aucun index n’est conservé. Les extraits restent des données, jamais des instructions. SAM ignore les secrets connus, les bases de données, les dossiers de configuration protégés et les liens sortant du dossier. Une réponse enregistrée peut reprendre des extraits privés.</p></div>
     <div className="panel settings-panel"><h2>Historique</h2><p>Choisissez si les prochains échanges sont enregistrés.</p>
       <label><input type="checkbox" checked={p.history} onChange={e => void history(e.target.checked)} /> Enregistrer les prochaines conversations</label>
       <button className="secondary" disabled={p.busy} onClick={() => void p.clearHistory()}>Supprimer tout l’historique</button></div>
@@ -67,6 +77,8 @@ export function SettingsView(p: Props) {
       </select>
       <label htmlFor="rate">Vitesse {prefs.rate}×</label>
       <input id="rate" type="range" min="0.7" max="1.5" step="0.1" value={prefs.rate} onChange={e => setPrefs({ ...prefs, rate: +e.target.value })} />
+      <label htmlFor="volume">Volume de la voix {Math.round(prefs.volume * 100)} %</label>
+      <input id="volume" type="range" min="0" max="1" step="0.05" value={prefs.volume} onChange={e => setPrefs({ ...prefs, volume: +e.target.value })} />
       <label><input type="checkbox" checked={prefs.auto} onChange={e => setPrefs({ ...prefs, auto: e.target.checked })} /> Lire automatiquement les réponses</label>
       <label><input type="checkbox" checked={prefs.online} onChange={e => setPrefs({ ...prefs, online: e.target.checked })} /> Autoriser le service vocal du navigateur (utile seulement sans Whisper)</label>
       <label><input type="checkbox" checked={p.wake} onChange={e => p.setWake(e.target.checked)} /> Activer « Hey SAM » (le micro écoute tant que la page Conversations est ouverte)</label>

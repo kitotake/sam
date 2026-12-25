@@ -3,7 +3,12 @@
   "productName": "SAM",
   "version": "0.1.0",
   "identifier": "io.github.kitotake.sam",
-  "build": { "frontendDist": "../splash" },
-  "app": { "windows": [], "security": { "csp": null } },
+  "build": {
+    "beforeDevCommand": "npm --prefix .. run dev",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "npm --prefix .. run build",
+    "frontendDist": "../../frontend/dist"
+  },
+  "app": { "withGlobalTauri": true, "windows": [], "security": { "csp": null } },
   "bundle": { "active": false, "icon": ["icons/icon.ico", "icons/icon.png"] }
 }
